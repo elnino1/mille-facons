@@ -4,13 +4,16 @@ import '../../shared/ui/app_theme.dart';
 import '../number_words.dart';
 
 /// Big digit(s) colored by place value (units green, tens blue, hundreds red),
-/// each with a small shape under it (circle, rod, square), then the French word.
+/// then the French word. The shape marks (circle, rod, square) under each digit
+/// were confusing under plain digits (feedback 2026-12): they are off by
+/// default and meant for the future base-ten topic ([showShapeMarks]).
 class DigitWord extends StatelessWidget {
-  const DigitWord({super.key, required this.value, this.digitSize = 96, this.showWord = true});
+  const DigitWord({super.key, required this.value, this.digitSize = 96, this.showWord = true, this.showShapeMarks = false});
 
   final int value;
   final double digitSize;
   final bool showWord;
+  final bool showShapeMarks;
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +64,7 @@ class DigitWord extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(d, style: TextStyle(fontSize: digitSize, fontWeight: FontWeight.w700, color: color, height: 1.05)),
-          SizedBox(height: 36, child: Center(child: marker)),
+          if (showShapeMarks) SizedBox(height: 36, child: Center(child: marker)),
         ],
       ),
     );
