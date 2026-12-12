@@ -8,12 +8,16 @@ import '../number_words.dart';
 /// were confusing under plain digits (feedback 2026-12): they are off by
 /// default and meant for the future base-ten topic ([showShapeMarks]).
 class DigitWord extends StatelessWidget {
-  const DigitWord({super.key, required this.value, this.digitSize = 96, this.showWord = true, this.showShapeMarks = false});
+  const DigitWord({super.key, required this.value, this.digitSize = 96, this.showWord = true, this.showShapeMarks = false, this.placeOffset = 0});
 
   final int value;
   final double digitSize;
   final bool showWord;
   final bool showShapeMarks;
+
+  /// Shifts the place used for the color (a single digit shown in the tens
+  /// column of a place-value table has `placeOffset: 1`).
+  final int placeOffset;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +31,7 @@ class DigitWord extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               for (var i = 0; i < digits.length; i++)
-                _digit(digits[i], digits.length - 1 - i),
+                _digit(digits[i], digits.length - 1 - i + placeOffset),
             ],
           ),
           if (showWord)
@@ -52,10 +56,15 @@ class DigitWord extends StatelessWidget {
           height: 34,
           decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(6)),
         ),
-      _ => Container(
+      2 => Container(
           width: 30,
           height: 30,
           decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(4)),
+        ),
+      _ => Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(8)),
         ),
     };
     return Padding(

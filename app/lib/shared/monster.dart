@@ -3,7 +3,8 @@ import 'package:material_ui/material_ui.dart';
 enum MonsterFamily {
   rond('Rond', 'le monstre rond'),
   montagne('Montagne', 'le monstre des montagnes'),
-  dragon('Dragon', 'le dragon');
+  dragon('Dragon', 'le dragon'),
+  aquatique('Aquatique', 'le monstre aquatique');
 
   const MonsterFamily(this.label, this.spoken);
   final String label;
@@ -26,7 +27,17 @@ enum Accessory {
   crown('Couronne'),
   scarf('Écharpe'),
   bowtie('Nœud papillon'),
-  horns('Cornes dorées');
+  horns('Cornes dorées'),
+  buoy('Bouée'),
+  snorkel('Tuba'),
+  starfish('Étoile de mer'),
+  sailorHat('Chapeau de marin'),
+  pearls('Collier de perles'),
+  medal('Médaille'),
+  topHat('Chapeau haut de forme'),
+  flower('Fleur'),
+  sunglasses('Lunettes de soleil'),
+  ribbon('Ruban');
 
   const Accessory(this.label);
   final String label;

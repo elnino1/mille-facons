@@ -26,7 +26,7 @@ class AppColors {
 
   /// 0 = units, 1 = tens, 2 = hundreds.
   static Color placeValue(int place) =>
-      place == 0 ? unit : (place == 1 ? ten : hundred);
+      place == 0 ? unit : (place == 1 ? ten : (place == 2 ? hundred : unit));
 }
 
 /// Bundled font (SIL Open Font License), used app-wide.

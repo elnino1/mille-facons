@@ -3,7 +3,7 @@ import 'monster.dart';
 
 /// Monster families planned but not yet unlockable. They only appear as "?"
 /// silhouettes on the home screen so the goal (collect them all) is explicit.
-const futureMonsterLabels = ['Aquatique', 'Volant', 'Zombie'];
+const futureMonsterLabels = ['Volant', 'Zombie'];
 
 /// Monsters to collect: the drawable families plus the future ones.
 int get totalMonsters => MonsterFamily.values.length + futureMonsterLabels.length;
