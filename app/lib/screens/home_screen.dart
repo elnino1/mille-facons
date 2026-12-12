@@ -2,9 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../math/topics.dart';
+import '../shared/monster.dart';
+import '../shared/monster_goal.dart';
 import '../shared/monster_painter.dart';
 import '../shared/rewards.dart';
 import '../shared/settings.dart';
+import '../shared/speech_service.dart';
 import '../shared/ui/app_theme.dart';
 import '../shared/ui/widgets.dart';
 import 'collection_screen.dart';
@@ -53,6 +56,13 @@ class HomeScreen extends StatelessWidget {
                             onTap: () => _push(context, const MonsterEditorScreen()),
                             child: MonsterView(config: rewards.monster, size: monsterSize),
                           ),
+                          if (settings.rewardsEnabled) ...[
+                            const SizedBox(height: 8),
+                            _GoalRow(
+                              found: rewards.progress.unlockedFamilies,
+                              base: rewards.monster,
+                            ),
+                          ],
                           const SizedBox(height: 16),
                           if (wide)
                             IntrinsicHeight(
@@ -80,11 +90,11 @@ class HomeScreen extends StatelessWidget {
                             BigButton(
                               key: const ValueKey('collection'),
                               onPressed: () => _push(context, const CollectionScreen()),
-                              icon: Icons.star_outline_rounded,
                               color: AppColors.warmSoft,
                               foreground: AppColors.ink,
                               semanticLabel: 'Ma collection',
                               minSize: 80,
+                              child: MonsterView(config: rewards.monster, size: 56),
                             ),
                         ],
                       ),
@@ -158,6 +168,62 @@ class _TopicTile extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The goal made explicit: found monsters in color, the others as grey
+/// silhouettes (the future families with a "?"), and a "1 / 6" count.
+class _GoalRow extends StatelessWidget {
+  const _GoalRow({required this.found, required this.base});
+  final Set<MonsterFamily> found;
+  final MonsterConfig base;
+
+  @override
+  Widget build(BuildContext context) {
+    final count = found.length;
+    return Semantics(
+      label: goalSpoken(count),
+      child: GestureDetector(
+        key: const ValueKey('goal'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => context.read<SpeechService>().speak(goalSpoken(count)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 6,
+              children: [
+                for (final f in MonsterFamily.values)
+                  MonsterView(
+                    key: ValueKey('goal-${f.name}'),
+                    config: base.copyWith(family: f, clearAccessory: true),
+                    size: 48,
+                    silhouette: !found.contains(f),
+                  ),
+                for (var i = 0; i < futureMonsterLabels.length; i++)
+                  SizedBox(
+                    key: ValueKey('goal-future-$i'),
+                    width: 48,
+                    height: 48,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        MonsterView(config: const MonsterConfig(), size: 48, silhouette: true),
+                        const Text('?', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.inkSoft)),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(goalCount(count),
+                key: const ValueKey('goal-count'),
+                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: AppColors.inkSoft)),
+          ],
         ),
       ),
     );

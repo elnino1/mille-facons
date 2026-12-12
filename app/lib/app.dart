@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'screens/home_screen.dart';
+import 'screens/intro_screen.dart';
 import 'shared/rewards.dart';
 import 'shared/settings.dart';
 import 'shared/speech_service.dart';
@@ -33,7 +34,7 @@ class _MilleFaconsAppState extends State<MilleFaconsApp> {
 
   void _applyVoice() {
     final s = widget.settings.value;
-    widget.speech.configure(gender: s.voice, rate: s.speechRate);
+    widget.speech.configure(gender: s.voice, speed: s.speechSpeed);
   }
 
   @override
@@ -55,8 +56,24 @@ class _MilleFaconsAppState extends State<MilleFaconsApp> {
         debugShowCheckedModeBanner: false,
         theme: buildAppTheme(),
         locale: const Locale('fr', 'FR'),
-        home: const HomeScreen(),
+        home: _Root(settings: widget.settings),
       ),
+    );
+  }
+}
+
+/// First launch: introduction, then the home screen.
+class _Root extends StatelessWidget {
+  const _Root({required this.settings});
+  final SettingsStore settings;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: settings,
+      builder: (context, _) => settings.value.introSeen
+          ? const HomeScreen()
+          : IntroScreen(onDone: () => settings.update(settings.value.copyWith(introSeen: true))),
     );
   }
 }
