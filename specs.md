@@ -175,12 +175,53 @@ Abstract. The scope per topic (number range, depth) is to be confirmed.
 - Same number shown as blocks / table / digits / word (*trente-quatre* = 3 dizaines et 4).
 - **Change the unit**: "1 cube + 1 cube = 2 cubes" → "1 rod + 1 rod = 2 rods" → "1 dizaine
   + 1 dizaine = 2 dizaines = 20". Everyday analogy: 1 bag of 10 sweets + 1 bag = 2 bags.
-- Extension: 10 rods → 1 flat (hundreds).
+- Extension: 10 rods → 1 flat (hundreds) → 10 flats → 1 big cube (thousands).
+
+Detailed scenes for the next topic (**v0.2**, topic name *« Unités, dizaines, centaines »*,
+unlocks the **water monster**):
+
+1. **Paquets de 10**: a pile of loose cubes (12–45). The child drags / taps to gather 10
+   cubes → they merge into a rod. At the end: "3 paquets de 10 et 4 tout seuls = 34". The
+   place-value table (centaines / dizaines / unités columns, Montessori colors + shape
+   marks) fills itself.
+2. **Casse la barre**: a rod breaks into 10 cubes and back; then a flat breaks into 10 rods.
+   "Une dizaine, c'est 10 unités, c'est pareil."
+3. **De plus en plus grand** (zoom): 1 cube → ×10 → rod → ×10 → flat → ×10 → big cube.
+   The camera zooms out at each step so the child *feels* the size: 1, 10, 100, 1000
+   cubes. Everyday anchors **[proposal]**: 100 ≈ the squares of a chessboard-like grid,
+   1000 ≈ a box of sugar cubes (to be refined).
+4. **Change d'unité**: the same fact with cubes, rods, flats side by side:
+   1 + 1 = 2 → 1 dizaine + 1 dizaine = 2 dizaines = 20 → 1 centaine + 1 centaine = 200;
+   then 3 + 4 → 30 + 40 → 300 + 400. The child answers the second and third line after
+   seeing the first.
+5. **Lis le nombre**: blocks shown (e.g. 2 flats, 4 rods, 3 cubes) → the child picks the
+   number among 3 (243 / 234 / 423 — place confusions as distractors); the table and the
+   word appear.
+6. **Construis le nombre**: the voice says a number (up to 999); the child builds it by
+   tapping "+ cube", "+ barre", "+ plaque" (and "−"); 10 cubes auto-merge into a rod
+   (optional setting).
+
+Vocabulary (dysphasia): *unité*, *dizaine*, *centaine*, *millier* are always introduced
+with the block, the everyday word ("paquet de 10", "plaque de 100") and the voice.
+Shape marks under digits are used **only** in this topic.
 
 ### 5.2 Number bonds to 10 (compléments à 10)
 - Ten-frame with empty cells: "how many are missing?"
 - Two hands: fingers up / fingers down.
 - "Friends of 10" pairs (1+9, 2+8…), bar split in two.
+
+New scenes **[proposal]** (to balance with "Voir les quantités", v0.2):
+
+4. **Cache-cache**: 10 counters, the monster hides some of them under a blanket; "combien
+   sont cachés ?". The blanket lifts to check. Prepares subtraction (10 − 3) without the
+   word.
+5. **Le saut jusqu'à 10**: number line 0–10, a frog / the monster stands on 7; how big is
+   the jump to 10? The jump is drawn as an arc with its length. Same strategy later for
+   *passage par 10* and the clock (jump to the round hour).
+6. **Memory des amis de 10**: untimed pair game, cards show patterns or digits (3 with 7…).
+   Found pairs stay visible as ten-frames.
+7. **Les amis de 100**: 3 + 7 = 10 → 30 + 70 = 100 with rods (bridge to "change the unit",
+   only after topic "Unités, dizaines, centaines" is started, or shown as a bonus).
 
 ### 5.3 Number sequence (suite numérique)
 - Number line: before / after, jumps of 1, 2, 10.
@@ -341,11 +382,12 @@ No account, no network access, no analytics. Progress stays on the device.
 1. **v0.1 — prototype** (decided): shared representations + seeing quantities (§5.0)
    and number bonds to 10, on iPad, to test with the child (matches the first difficulties
    observed: subitizing, counting on).
-2. **v0.2**: base 10 (with "change the unit"), number sequence (70 / 90), addition,
-   subtraction.
-3. **v0.3**: time (clock), multiplication, division, fractions.
-4. **v1.0**: polish, parent area, all platforms.
-5. **Phase 2**: exercises.
+2. **v0.2**: topic « Unités, dizaines, centaines » (base 10 up to 1000, §5.1) and new
+   number-bond scenes (§5.2).
+3. **v0.2.x**: number sequence (70 / 90), addition, subtraction.
+4. **v0.3**: time (clock), multiplication, division, fractions.
+5. **v1.0**: polish, parent area, all platforms.
+6. **Phase 2**: exercises.
 
 ### 11.1 Prototype v0.1 scope
 

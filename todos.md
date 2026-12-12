@@ -49,30 +49,24 @@ Aucune.
 
 #### Général
 
-- voix trop lente
-- rappel de la consigne par écrit
-- rappel du thème et du nom de l'exercice
+- voix trop lente par défaut, la valeur au dessus est meilleure
+- la voix de femme est a même que la voix d'homme, en tous cas dans les options
 - les mains ne sont pas très réussies
-- le bouton "étoile" pour voir la collection de monstres n'est pas intuitif, un dessin de monstre serait plus parlant
-- au début on devrait dire qu'il faut collectionner les monstres et donner un objectif
+- l'introduction devrait être un peu plus ludique et annoncer une sorte d'objectif à atteindre, retrouver tous les monstres par exemple
+- la présentation "tout empilée" pourrait être améliorée en affichant des choses à gauche et à droite (au moins sur les écrans plus grands)
+- les questions, "comme 5+?  font", je ne trouve pas la police très jolie et trop serrée, le ? devrait être en couleur
+- la consigne n'est pas forcément très claire parfois
 
 #### Quantités
 
 ##### je vois
 
-- je ne comprends pas le "point" sous les unités et le "trait" sous la dizaine, est-ce une des notations choisies ?
-- peut-etre qu'on pourrait aller jusqu'à 20 
-
 #### Compléments à 10
 
 ##### Remplis le cadre
 
-- la voix dit certains des nombres mais pas tous
-- je me demande si, par exemple pour 4 rond verts affichés on ne devrait pas rappeler ce 4, et afficher combien de ronds jaunes sont affichés
-
 ##### Compter à partir de
 
-- la voix dit certains des nombres mais pas tous
 
 ## Tâches pour moi
 - [X] Répondre aux questions des tours 1 et 2.
