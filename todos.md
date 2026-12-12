@@ -1,0 +1,57 @@
+# Questions et tâches
+
+Sans réponse, la proposition indiquée entre crochets est appliquée (elle est marquée
+**[proposal]** dans `specs.md`).
+
+## Décisions prises
+
+| # | Sujet | Décision |
+|---|---|---|
+| 1 | Public | D'abord pour mon enfant, puis pour tous |
+| 2 | Validation | Orthophoniste (à confirmer s'il accepte) ; sinon programmes officiels, méthodes Singapour / Montessori, enseignant(e) |
+| 3 | Usage | Seul et avec un adulte ; pas d'espace parent, réglages derrière un appui long |
+| 4 | Plateformes | iPad, iPhone, Mac, Android, Windows + web, avec Flutter ; tests iPad + Mac + web d'abord |
+| 5 | Appareil principal | iPad |
+| 6 | Parcours | Choix libre du thème, avec un ordre conseillé |
+| 7 | Portée | Base 10 jusqu'à 1000 ; fractions simples + comparaison |
+| 8 | Couleurs | Code Montessori (voir `specs.md` §4) |
+| 9 | Visuel | Pas de mascotte au début ; visuel doux et épuré, **pas enfantin** (voir tour 3) |
+| 10 | Voix | Synthèse vocale |
+| 11 | Langue | Français uniquement en v1 |
+| 12 | Progrès | Suivi local + répétition espacée (phase 2) |
+| 13 | Récompenses | ~~Discrètes~~ → **visibles et motivantes** (voir 22), désactivables pour d'autres enfants |
+| 14 | Nom | **Mille Façons** |
+| 15 | Diffusion | Web d'abord, stores plus tard ; gratuite et open source |
+| 16 | Techno | Flutter (découverte pour moi) ; même techno pour adhd-reader-assistant si possible |
+| 17 | Enfant | 10 ans, CM2, niveau maths CE1/CE2 (variable), gros manque de confiance en soi ; même enfant que adhd-reader-assistant (dysphasie) |
+| 18 | Prototype | « Voir les quantités » + compléments à 10 |
+| 19 | 70 / 90 | Ne pas parler de *septante* / *nonante* |
+| 20 | Heure | Lit l'heure digitale, ne comprend pas le mécanisme ni les durées. Aiguilles + ruban 0–24 h, digital à côté ; « 8 h 15 » avant « et quart » ; mode heure réelle plus tard |
+| 21 | Style | Neutre, pas enfantin ; aucun niveau scolaire affiché ; chaque séance commence par un succès ; écran « ce que je sais déjà » |
+| 22 | Confiance | Perd confiance si corrigé ou pressé ; préfère « je ne sais pas » à l'erreur ; encouragé par les félicitations et les récompenses → « je ne sais pas » devient une vraie réponse qui ouvre une aide ; récompenses visibles, jamais perdues |
+| 23 | Inspiration | Aime Anton (web) ; utilise Spotify, YouTube |
+| 24 | Durées repères | Récré 15 min, épisode 20 min, trajet école 30 min, journée d'école 8 h |
+| 25 | Décimaux / grands nombres | Après la v1 |
+| 26 | Récompenses (forme) | Collection d'objets à débloquer + avatar à personnaliser avec des accessoires débloqués ; félicitations précises avec son prénom |
+| 27 | Centres d'intérêt | Chats, musique (rap français) ; thème neutre au départ, ses goûts dans l'avatar et la collection |
+| 28 | Voix | Il choisit (homme / femme) dans les réglages |
+| 29 | Avatar | Monstres générés par le code : un monstre de départ personnalisable (couleur, nombre d'yeux, poils…) ; un nouveau monstre par thème (montagne, dragon, aquatique, volant, zombie…), des accessoires à gagner dans chaque thème |
+| 30 | Musique | Compter en rythme sur un beat, après la v1 |
+
+## Questions ouvertes
+
+Aucune.
+
+## Tâches pour moi
+- [X] Répondre aux questions des tours 1 et 2.
+- [X] Relever le code couleur et le vocabulaire utilisés à l'école de l'enfant.
+- [X] Répondre aux questions du tour 3.
+- [X] Répondre aux questions du tour 4.
+- [ ] Installer Flutter : `brew install --cask flutter` (puis `flutter doctor`).
+- [ ] Envoyer `questions-orthophoniste.md` à l'orthophoniste et lui demander s'il accepte
+      de relire les représentations (`specs.md` §4–5).
+- [ ] Observer quelle représentation l'enfant comprend le mieux (doigts, objets, droite
+      numérique…) pour choisir celle mise en avant par défaut.
+- [ ] Créer le dépôt GitHub du projet dès le début (`gh repo create`), pour éviter de
+      perdre du travail non poussé.
+- [ ] Vérifier que « Mille Façons » est libre (App Store, Google Play, nom de domaine).
