@@ -33,8 +33,9 @@ Guiding principles:
   always a valid answer, and trying is praised more than succeeding.
 - **Low cognitive load**: one idea per screen, few buttons, large touch targets, calm
   visuals, animations that explain rather than decorate. Every effect can be switched off.
-- **No reading required** **[proposal]**: every instruction is spoken aloud; icons over text
-  (a 6-year-old may not read yet).
+- **No reading required, but text as a reminder**: every instruction is spoken aloud, and
+  also shown as a short written reminder (one line) so the child can re-read it after the
+  voice; the topic and exercise names are always visible. Icons over text for buttons.
 - **Plain words** (the child has dysphasia): short sentences, everyday words. A technical
   word (*dizaine*, *soustraction*, *numérateur*, *et quart*…) is never used alone: it is
   always introduced with a picture, a voice and an everyday equivalent, and the same word
@@ -151,6 +152,8 @@ used everywhere (blocks, place-value table, digits):
 
 Green and red are hard to tell apart for color-blind children, so places are always also
 distinguished by shape and column position. Colors can be turned off in settings.
+Shape marks (cube / rod / flat) only appear in topics that introduce base-ten blocks; under
+plain digits they are confusing (feedback 2026-12), so digits only carry the color.
 
 ## 5. Topics (Phase 1 — Explore)
 
@@ -293,6 +296,10 @@ Rewards motivate the first user, so they are visible, but only ever gained, neve
   - Inside a topic, the child earns **accessories** for that monster.
   - Monsters are drawn procedurally (vector shapes + parameters), so no hand-made art is
     needed and combinations are cheap to add.
+- **Goal made explicit**: on first launch, a short spoken intro explains the goal ("collect
+  the monsters: each topic wakes up a new monster, each exercise gives it an accessory").
+  The home screen shows the monsters already found and the ones still to discover (grey
+  silhouettes), e.g. "2 / 6". The collection button shows a monster, not a star.
 - **Theme**: neutral at start; the child's interests (cats, music) can appear in the
   collection, not in the math scenes.
 - **Later** **[proposal]**: skip counting on a beat (by 2, 5, 10), linked to music.
@@ -353,7 +360,8 @@ Mac and web.
 - **Topic "Voir les quantités"** (§5.0), scenes:
   1. *Linked view*: a number 0–10 shown at once as dice pattern, ten-frame, hands, digit,
      word and voice; "+" / "−" buttons update all of them.
-  2. *I see*: a pattern (1–6, then structured up to 10) appears; the child picks among 2–3
+  2. *I see*: a pattern (1–6, then structured up to 10, then up to 20 as "10 and n" with a
+     double ten-frame) appears; the child picks among 2–3
      answers or says "je ne sais pas" → the pattern is decomposed (4 = 2 et 2). Replay is
      always possible; nothing is timed.
   3. *Count on*: a closed box labelled with a number (e.g. 5) + a few loose counters; the

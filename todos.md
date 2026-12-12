@@ -42,6 +42,38 @@ Sans réponse, la proposition indiquée entre crochets est appliquée (elle est 
 
 Aucune.
 
+
+## Remarques sur l'utilisation
+
+### Web
+
+#### Général
+
+- voix trop lente
+- rappel de la consigne par écrit
+- rappel du thème et du nom de l'exercice
+- les mains ne sont pas très réussies
+- le bouton "étoile" pour voir la collection de monstres n'est pas intuitif, un dessin de monstre serait plus parlant
+- au début on devrait dire qu'il faut collectionner les monstres et donner un objectif
+
+#### Quantités
+
+##### je vois
+
+- je ne comprends pas le "point" sous les unités et le "trait" sous la dizaine, est-ce une des notations choisies ?
+- peut-etre qu'on pourrait aller jusqu'à 20 
+
+#### Compléments à 10
+
+##### Remplis le cadre
+
+- la voix dit certains des nombres mais pas tous
+- je me demande si, par exemple pour 4 rond verts affichés on ne devrait pas rappeler ce 4, et afficher combien de ronds jaunes sont affichés
+
+##### Compter à partir de
+
+- la voix dit certains des nombres mais pas tous
+
 ## Tâches pour moi
 - [X] Répondre aux questions des tours 1 et 2.
 - [X] Relever le code couleur et le vocabulaire utilisés à l'école de l'enfant.
