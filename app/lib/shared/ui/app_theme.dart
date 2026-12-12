@@ -16,6 +16,10 @@ class AppColors {
   static const skinDown = Color(0xFFD9AE8A);
   static const gold = Color(0xFFE6B84F);
 
+  /// The unknown ("?") of an equation: a soft violet, never red.
+  static const question = Color(0xFF7B5CC4);
+  static const questionSoft = Color(0xFFEAE3F7);
+
   static const unit = Color(0xFF6DBB8A);
   static const ten = Color(0xFF6BA3D6);
   static const hundred = Color(0xFFE28B86);
@@ -24,6 +28,9 @@ class AppColors {
   static Color placeValue(int place) =>
       place == 0 ? unit : (place == 1 ? ten : hundred);
 }
+
+/// Bundled font (SIL Open Font License), used app-wide.
+const appFontFamily = 'Nunito';
 
 ThemeData buildAppTheme() {
   final scheme = ColorScheme.fromSeed(
@@ -34,6 +41,7 @@ ThemeData buildAppTheme() {
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
+    fontFamily: appFontFamily,
     scaffoldBackgroundColor: AppColors.background,
     textTheme: const TextTheme(
       displayLarge: TextStyle(fontSize: 96, fontWeight: FontWeight.w600, color: AppColors.ink),
