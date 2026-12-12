@@ -47,11 +47,17 @@ Aucune.
 - [X] Relever le code couleur et le vocabulaire utilisés à l'école de l'enfant.
 - [X] Répondre aux questions du tour 3.
 - [X] Répondre aux questions du tour 4.
-- [ ] Installer Flutter : `brew install --cask flutter` (puis `flutter doctor`).
+- [X] Installer Flutter.
+- [X] Créer le dépôt GitHub `mille-facons`.
+- [ ] Installer CocoaPods (`brew install cocoapods`) : nécessaire pour compiler sur Mac et iPad
+      (le plugin de voix `flutter_tts` en dépend).
+- [ ] Tester le prototype (`cd app && flutter run -d chrome`, puis `-d macos`) : voix
+      française homme / femme, vitesse, prononciation des nombres, lisibilité des
+      représentations, monstres.
+- [ ] Faire tester les deux thèmes à l'enfant et noter ses réactions (ce qui l'aide,
+      ce qui le bloque, ce qui le motive).
 - [ ] Envoyer `questions-orthophoniste.md` à l'orthophoniste et lui demander s'il accepte
       de relire les représentations (`specs.md` §4–5).
 - [ ] Observer quelle représentation l'enfant comprend le mieux (doigts, objets, droite
       numérique…) pour choisir celle mise en avant par défaut.
-- [ ] Créer le dépôt GitHub du projet dès le début (`gh repo create`), pour éviter de
-      perdre du travail non poussé.
 - [ ] Vérifier que « Mille Façons » est libre (App Store, Google Play, nom de domaine).
