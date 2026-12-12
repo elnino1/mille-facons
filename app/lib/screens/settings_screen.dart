@@ -17,19 +17,31 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  late final TextEditingController _name =
-      TextEditingController(text: context.read<SettingsStore>().value.name);
+  late final SettingsStore _store = context.read<SettingsStore>();
+  late final SpeechService _speech = context.read<SpeechService>();
+  late final TextEditingController _name = TextEditingController(text: _store.value.name);
+  List<VoiceOption>? _voices;
+
+  @override
+  void initState() {
+    super.initState();
+    _speech.availableVoices().then((v) {
+      if (mounted) setState(() => _voices = v);
+    });
+  }
 
   @override
   void dispose() {
     _name.dispose();
+    // A preview may have switched the engine to another voice: restore the chosen one.
+    _speech.configure(voice: _store.value.voice, speed: _store.value.speechSpeed);
     super.dispose();
   }
 
-  Future<void> _testVoice(AppSettings s) async {
-    final speech = context.read<SpeechService>();
-    await speech.configure(gender: s.voice, speed: s.speechSpeed);
-    await speech.speak(s.name.isEmpty ? 'Bonjour, voici ma voix.' : 'Bonjour ${s.name}, voici ma voix.');
+  /// Says the sample sentence with [voice] (null = default) at the current speed.
+  Future<void> _preview(VoiceChoice? voice, double speed) async {
+    await _speech.configure(voice: voice, speed: speed);
+    await _speech.speak(voicePreviewSentence);
   }
 
   @override
@@ -74,34 +86,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         onChanged: (v) => store.update(store.value.copyWith(name: v.trim())),
                       ),
                       const SizedBox(height: 24),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _VoiceChoice(
-                              key: const ValueKey('voice-male'),
-                              label: 'Voix d\'homme',
-                              selected: s.voice == VoiceGender.male,
-                              onTap: () {
-                                final next = store.value.copyWith(voice: VoiceGender.male);
-                                store.update(next);
-                                _testVoice(next);
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: _VoiceChoice(
-                              key: const ValueKey('voice-female'),
-                              label: 'Voix de femme',
-                              selected: s.voice == VoiceGender.female,
-                              onTap: () {
-                                final next = store.value.copyWith(voice: VoiceGender.female);
-                                store.update(next);
-                                _testVoice(next);
-                              },
-                            ),
-                          ),
-                        ],
+                      _VoicePicker(
+                        options: _voices,
+                        selected: resolveVoice(_voices ?? const [], s.voice),
+                        onSelect: (v) {
+                          store.update(v == null ? store.value.copyWith(clearVoice: true) : store.value.copyWith(voice: v));
+                          _preview(v, store.value.speechSpeed);
+                        },
+                        onListen: (v) => _preview(v, store.value.speechSpeed),
                       ),
                       const SizedBox(height: 24),
                       Row(
@@ -115,7 +107,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               divisions: 4,
                               value: s.speechSpeed.clamp(minSpeechSpeed, maxSpeechSpeed),
                               onChanged: (v) => store.update(store.value.copyWith(speechSpeed: v)),
-                              onChangeEnd: (v) => _testVoice(store.value.copyWith(speechSpeed: v)),
+                              onChangeEnd: (v) => _preview(store.value.voice, v),
                             ),
                           ),
                           const Icon(Icons.speed, color: AppColors.inkSoft),
@@ -166,11 +158,77 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 }
 
-class _VoiceChoice extends StatelessWidget {
-  const _VoiceChoice({super.key, required this.label, required this.selected, required this.onTap});
+/// The French voices of the device, each with an "écouter" button. The first
+/// entry is always the default voice, the only one when no list is available.
+class _VoicePicker extends StatelessWidget {
+  const _VoicePicker({
+    required this.options,
+    required this.selected,
+    required this.onSelect,
+    required this.onListen,
+  });
+
+  /// Null while the list is loading.
+  final List<VoiceOption>? options;
+  final VoiceChoice? selected;
+  final ValueChanged<VoiceChoice?> onSelect;
+  final ValueChanged<VoiceChoice?> onListen;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(Icons.record_voice_over_outlined, color: AppColors.inkSoft),
+            const SizedBox(width: 10),
+            Text('Voix', style: Theme.of(context).textTheme.titleLarge),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _VoiceRow(
+          key: const ValueKey('voice-default'),
+          label: 'Voix par défaut',
+          subtitle: null,
+          selected: selected == null,
+          onSelect: () => onSelect(null),
+          onListen: () => onListen(null),
+        ),
+        for (final o in options ?? const <VoiceOption>[]) ...[
+          const SizedBox(height: 10),
+          _VoiceRow(
+            key: ValueKey('voice-${o.voice.name}'),
+            listenKey: ValueKey('listen-${o.voice.name}'),
+            label: o.label,
+            subtitle: o.region,
+            selected: selected == o.voice,
+            onSelect: () => onSelect(o.voice),
+            onListen: () => onListen(o.voice),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _VoiceRow extends StatelessWidget {
+  const _VoiceRow({
+    super.key,
+    this.listenKey,
+    required this.label,
+    required this.subtitle,
+    required this.selected,
+    required this.onSelect,
+    required this.onListen,
+  });
+
+  final Key? listenKey;
   final String label;
+  final String? subtitle;
   final bool selected;
-  final VoidCallback onTap;
+  final VoidCallback onSelect;
+  final VoidCallback onListen;
 
   @override
   Widget build(BuildContext context) {
@@ -183,20 +241,40 @@ class _VoiceChoice extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         child: InkWell(
           borderRadius: BorderRadius.circular(24),
-          onTap: onTap,
+          onTap: onSelect,
           child: Container(
-            height: 88,
-            alignment: Alignment.center,
+            constraints: const BoxConstraints(minHeight: 80),
+            padding: const EdgeInsets.only(left: 20, right: 12, top: 8, bottom: 8),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24),
               border: Border.all(color: selected ? AppColors.accent : AppColors.line, width: selected ? 3 : 2),
             ),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.record_voice_over_outlined, size: 32),
-                const SizedBox(width: 10),
-                Flexible(child: Text(label, style: const TextStyle(fontSize: 20))),
+                Icon(selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                    color: selected ? AppColors.accent : AppColors.inkSoft),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(label, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
+                      if (subtitle != null)
+                        Text(subtitle!, style: const TextStyle(fontSize: 16, color: AppColors.inkSoft)),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                BigButton(
+                  key: listenKey,
+                  onPressed: onListen,
+                  icon: Icons.volume_up_rounded,
+                  label: 'Écouter',
+                  color: AppColors.accent,
+                  minSize: 64,
+                  semanticLabel: 'Écouter la voix $label',
+                ),
               ],
             ),
           ),

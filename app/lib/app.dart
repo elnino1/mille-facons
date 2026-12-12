@@ -34,7 +34,7 @@ class _MilleFaconsAppState extends State<MilleFaconsApp> {
 
   void _applyVoice() {
     final s = widget.settings.value;
-    widget.speech.configure(gender: s.voice, speed: s.speechSpeed);
+    widget.speech.configure(voice: s.voice, speed: s.speechSpeed);
   }
 
   @override

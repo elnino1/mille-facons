@@ -8,7 +8,7 @@ import 'speech_service.dart';
 class AppSettings {
   const AppSettings({
     this.name = '',
-    this.voice = VoiceGender.female,
+    this.voice,
     this.speechSpeed = defaultSpeechSpeed,
     this.rewardsEnabled = true,
     this.reducedMotion = false,
@@ -16,7 +16,8 @@ class AppSettings {
   });
 
   final String name;
-  final VoiceGender voice;
+  /// The chosen French voice; null = the default French voice.
+  final VoiceChoice? voice;
   /// Relative voice speed, 1.0 = normal (see [platformSpeechRate]).
   final double speechSpeed;
   final bool rewardsEnabled;
@@ -27,7 +28,8 @@ class AppSettings {
 
   AppSettings copyWith({
     String? name,
-    VoiceGender? voice,
+    VoiceChoice? voice,
+    bool clearVoice = false,
     double? speechSpeed,
     bool? rewardsEnabled,
     bool? reducedMotion,
@@ -35,7 +37,7 @@ class AppSettings {
   }) =>
       AppSettings(
         name: name ?? this.name,
-        voice: voice ?? this.voice,
+        voice: clearVoice ? null : (voice ?? this.voice),
         speechSpeed: speechSpeed ?? this.speechSpeed,
         rewardsEnabled: rewardsEnabled ?? this.rewardsEnabled,
         reducedMotion: reducedMotion ?? this.reducedMotion,
@@ -44,7 +46,7 @@ class AppSettings {
 
   Map<String, dynamic> toJson() => {
         'name': name,
-        'voice': voice.name,
+        if (voice != null) 'voice': voice!.toJson(),
         'speechSpeed': speechSpeed,
         'rewardsEnabled': rewardsEnabled,
         'reducedMotion': reducedMotion,
@@ -54,14 +56,12 @@ class AppSettings {
   factory AppSettings.fromJson(Map<String, dynamic> json) {
     const d = AppSettings();
     // The former raw `speechRate` (platform dependent) is ignored on purpose:
-    // it was far too slow on the web, so everyone restarts at normal speed.
+    // it was far too slow on the web, so everyone restarts at the default speed.
     final speed = json['speechSpeed'];
     return AppSettings(
       name: json['name'] is String ? (json['name'] as String).trim() : d.name,
-      voice: VoiceGender.values.firstWhere(
-        (v) => v.name == json['voice'],
-        orElse: () => d.voice,
-      ),
+      // The former male / female choice (a string) is ignored on purpose.
+      voice: VoiceChoice.fromJson(json['voice']),
       speechSpeed: speed is num
           ? speed.toDouble().clamp(minSpeechSpeed, maxSpeechSpeed)
           : d.speechSpeed,

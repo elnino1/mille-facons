@@ -5,13 +5,124 @@ import 'package:flutter_tts/flutter_tts.dart';
 
 import 'speech_queue.dart';
 
-enum VoiceGender { male, female }
+/// A text-to-speech voice, as reported by the engine.
+class VoiceChoice {
+  const VoiceChoice({required this.name, required this.locale});
+  final String name;
+  final String locale;
+
+  Map<String, dynamic> toJson() => {'name': name, 'locale': locale};
+
+  static VoiceChoice? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final name = json['name'];
+    final locale = json['locale'];
+    if (name is! String || locale is! String || name.isEmpty) return null;
+    return VoiceChoice(name: name, locale: locale);
+  }
+
+  @override
+  bool operator ==(Object other) => other is VoiceChoice && other.name == name && other.locale == locale;
+
+  @override
+  int get hashCode => Object.hash(name, locale);
+}
+
+/// A French voice offered in the settings, with a friendly display name.
+class VoiceOption {
+  const VoiceOption({required this.voice, required this.label, required this.region});
+  final VoiceChoice voice;
+
+  /// Display name without technical suffixes ("Denise", not
+  /// "Microsoft Denise Online (Natural) - French (France)").
+  final String label;
+
+  /// "France", "Canada"...
+  final String region;
+}
+
+/// Sentence spoken by the "écouter" buttons of the voice picker.
+const voicePreviewSentence = 'Bonjour, je compte avec toi : un, deux, trois.';
+
+/// Strips technical suffixes from an engine voice name.
+String friendlyVoiceName(String raw) {
+  var n = raw.trim();
+  // Android: "fr-fr-x-frd-local" -> "Voix FRD".
+  final android = RegExp(r'^[a-z]{2,3}[-_][a-z]{2,3}-x-([a-z0-9]+)(?:-(?:local|network))?$', caseSensitive: false)
+      .firstMatch(n);
+  if (android != null) return 'Voix ${android.group(1)!.toUpperCase()}';
+  n = n.replaceFirst(RegExp(r'^Microsoft\s+'), '');
+  // "- French (France)" suffix.
+  n = n.replaceFirst(RegExp(r'\s+-\s+.*$'), '');
+  n = n.replaceAll(RegExp(r'\s+Online\b', caseSensitive: false), '');
+  // Trailing parenthetical groups, possibly nested: "(Premium)", "(French (France))".
+  while (n.endsWith(')')) {
+    var depth = 0;
+    var start = -1;
+    for (var i = n.length - 1; i >= 0; i--) {
+      if (n[i] == ')') depth++;
+      if (n[i] == '(') {
+        depth--;
+        if (depth == 0) {
+          start = i;
+          break;
+        }
+      }
+    }
+    if (start <= 0) break;
+    n = n.substring(0, start).trimRight();
+  }
+  n = n.replaceAll(RegExp(r'\s+'), ' ').trim();
+  return n.isEmpty ? raw.trim() : n;
+}
+
+String _regionOf(String locale) {
+  final l = locale.toLowerCase().replaceAll('_', '-');
+  return switch (l) {
+    'fr-fr' || 'fr' => 'France',
+    'fr-ca' => 'Canada',
+    'fr-be' => 'Belgique',
+    'fr-ch' => 'Suisse',
+    _ => locale,
+  };
+}
+
+/// French voices among the raw engine voices (maps with `name` and `locale`),
+/// without duplicates, France first, then alphabetical.
+List<VoiceOption> frenchVoices(List<dynamic> raw) {
+  final seen = <VoiceChoice>{};
+  final out = <VoiceOption>[];
+  for (final v in raw.whereType<Map>()) {
+    final locale = '${v['locale'] ?? ''}';
+    final name = '${v['name'] ?? ''}';
+    if (name.isEmpty || !locale.toLowerCase().startsWith('fr')) continue;
+    final choice = VoiceChoice(name: name, locale: locale);
+    if (!seen.add(choice)) continue;
+    out.add(VoiceOption(voice: choice, label: friendlyVoiceName(name), region: _regionOf(locale)));
+  }
+  int rank(VoiceOption o) => o.region == 'France' ? 0 : 1;
+  out.sort((a, b) {
+    final r = rank(a).compareTo(rank(b));
+    return r != 0 ? r : a.label.toLowerCase().compareTo(b.label.toLowerCase());
+  });
+  return out;
+}
+
+/// The stored [chosen] voice if the engine still offers it; null (= use the
+/// default French voice) when nothing was chosen or the voice has disappeared.
+VoiceChoice? resolveVoice(List<VoiceOption> available, VoiceChoice? chosen) {
+  if (chosen == null) return null;
+  for (final o in available) {
+    if (o.voice == chosen) return o.voice;
+  }
+  return null;
+}
 
 /// Relative speech speed offered to the user: 1.0 = normal speed, whatever
 /// the platform.
 const double minSpeechSpeed = 0.6;
 const double maxSpeechSpeed = 1.4;
-const double defaultSpeechSpeed = 1.0;
+const double defaultSpeechSpeed = 1.2;
 
 /// Maps the relative [speed] (1.0 = normal) to the `flutter_tts` rate, whose
 /// scale differs per platform: Web Speech API 1.0 = normal; iOS / macOS
@@ -38,8 +149,12 @@ abstract class SpeechService {
   Future<void> speak(String text, {bool interrupt = true});
   Future<void> stop();
 
-  /// [speed] is relative: 1.0 = normal speed.
-  Future<void> configure({required VoiceGender gender, required double speed});
+  /// [speed] is relative: 1.0 = normal speed. A null [voice] means the default
+  /// French voice.
+  Future<void> configure({VoiceChoice? voice, required double speed});
+
+  /// French voices available on this device (empty when unknown).
+  Future<List<VoiceOption>> availableVoices();
 }
 
 /// Does nothing. Used in tests and as a fallback.
@@ -49,48 +164,9 @@ class SilentSpeechService implements SpeechService {
   @override
   Future<void> stop() async {}
   @override
-  Future<void> configure({required VoiceGender gender, required double speed}) async {}
-}
-
-const _maleNames = [
-  'thomas', 'daniel', 'jacques', 'antoine', 'nicolas', 'paul', 'henri',
-  'claude', 'mathieu', 'bernard', 'guillaume', 'male', 'homme',
-];
-const _femaleNames = [
-  'amelie', 'amélie', 'audrey', 'aurelie', 'aurélie', 'marie', 'julie',
-  'claire', 'hortense', 'denise', 'eloise', 'éloise', 'sylvie', 'virginie',
-  'female', 'femme', 'lea', 'léa', 'chantal',
-];
-
-bool _isFrench(Map voice) {
-  final locale = '${voice['locale'] ?? ''}'.toLowerCase();
-  return locale.startsWith('fr');
-}
-
-VoiceGender? _guessGender(Map voice) {
-  final g = '${voice['gender'] ?? ''}'.toLowerCase();
-  if (g == 'male') return VoiceGender.male;
-  if (g == 'female') return VoiceGender.female;
-  final name = '${voice['name'] ?? ''}'.toLowerCase();
-  // "female" contains "male": test female names first.
-  if (_femaleNames.any(name.contains)) return VoiceGender.female;
-  if (_maleNames.any(name.contains)) return VoiceGender.male;
-  return null;
-}
-
-/// Picks a French voice matching [gender] among [voices] (maps with `name` and
-/// `locale`). Returns null when no French voice of that gender is known; the
-/// caller then falls back to the default voice with a pitch change.
-Map<String, String>? pickFrenchVoice(List<dynamic> voices, VoiceGender gender) {
-  final french = voices.whereType<Map>().where(_isFrench).toList();
-  final matching = french.where((v) => _guessGender(v) == gender).toList();
-  if (matching.isEmpty) return null;
-  matching.sort((a, b) {
-    int score(Map v) => '${v['locale']}'.toLowerCase().replaceAll('_', '-') == 'fr-fr' ? 0 : 1;
-    return score(a).compareTo(score(b));
-  });
-  final v = matching.first;
-  return {'name': '${v['name']}', 'locale': '${v['locale']}'};
+  Future<void> configure({VoiceChoice? voice, required double speed}) async {}
+  @override
+  Future<List<VoiceOption>> availableVoices() async => const [];
 }
 
 /// `flutter_tts` engine. Completion, cancel and error callbacks all end the
@@ -145,7 +221,9 @@ class FlutterTtsSpeechService implements SpeechService {
   final FlutterTts _tts;
   late final SpeechQueue _queue;
   bool _initialised = false;
-  VoiceGender _gender = VoiceGender.female;
+  VoiceChoice? _voice;
+  bool _voiceWasSet = false;
+  List<VoiceOption>? _voices;
   double _speed = defaultSpeechSpeed;
 
   Future<void> _init() async {
@@ -164,22 +242,49 @@ class FlutterTtsSpeechService implements SpeechService {
       await _tts.setSpeechRate(platformSpeechRate(_speed, isWeb: kIsWeb, platform: defaultTargetPlatform));
     } catch (_) {}
     try {
-      final voices = await _tts.getVoices;
-      final picked = voices is List ? pickFrenchVoice(voices, _gender) : null;
-      if (picked != null) {
-        await _tts.setVoice(picked);
-        await _tts.setPitch(1.0);
-      } else {
-        await _tts.setPitch(_gender == VoiceGender.male ? 0.75 : 1.0);
+      final options = await availableVoices();
+      // A voice that is no longer offered falls back to the default one.
+      final chosen = resolveVoice(options, _voice);
+      if (chosen != null) {
+        await _tts.setVoice({'name': chosen.name, 'locale': chosen.locale});
+        _voiceWasSet = true;
+      } else if (_voiceWasSet && options.isNotEmpty) {
+        // Back to the first (France) voice: an engine cannot "unset" a voice.
+        await _tts.setVoice({'name': options.first.voice.name, 'locale': options.first.voice.locale});
+        _voiceWasSet = false;
       }
+      await _tts.setPitch(1.0);
     } catch (e) {
       debugPrint('TTS voice selection failed: $e');
     }
   }
 
   @override
-  Future<void> configure({required VoiceGender gender, required double speed}) async {
-    _gender = gender;
+  Future<List<VoiceOption>> availableVoices() async {
+    final cached = _voices;
+    if (cached != null && cached.isNotEmpty) return cached;
+    Future<List<VoiceOption>> load() async {
+      try {
+        final raw = await _tts.getVoices;
+        return raw is List ? frenchVoices(raw) : const <VoiceOption>[];
+      } catch (e) {
+        debugPrint('TTS voices unavailable: $e');
+        return const <VoiceOption>[];
+      }
+    }
+
+    var options = await load();
+    // Browsers fill their voice list asynchronously.
+    if (options.isEmpty && kIsWeb) {
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      options = await load();
+    }
+    return _voices = options;
+  }
+
+  @override
+  Future<void> configure({VoiceChoice? voice, required double speed}) async {
+    _voice = voice;
     _speed = speed.clamp(minSpeechSpeed, maxSpeechSpeed);
     if (_initialised) await _applyVoice();
   }
