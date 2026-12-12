@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mille_facons/shared/settings.dart';
 import 'package:mille_facons/shared/speech_service.dart';
@@ -21,14 +22,14 @@ void main() {
     await a.update(const AppSettings(
       name: 'Sam',
       voice: VoiceGender.male,
-      speechRate: 0.3,
+      speechSpeed: 0.8,
       rewardsEnabled: false,
       reducedMotion: true,
     ));
     final b = SettingsStore(prefs);
     expect(b.value.name, 'Sam');
     expect(b.value.voice, VoiceGender.male);
-    expect(b.value.speechRate, 0.3);
+    expect(b.value.speechSpeed, 0.8);
     expect(b.value.rewardsEnabled, isFalse);
     expect(b.value.reducedMotion, isTrue);
   });
@@ -49,12 +50,47 @@ void main() {
     expect(store.value, const AppSettings());
   });
 
-  test('speech rate is clamped when loaded', () async {
+  test('speech speed is clamped when loaded', () async {
     SharedPreferences.setMockInitialValues({
-      SettingsStore.prefsKey: jsonEncode({'speechRate': 5.0}),
+      SettingsStore.prefsKey: jsonEncode({'speechSpeed': 5.0}),
     });
     final store = SettingsStore(await SharedPreferences.getInstance());
-    expect(store.value.speechRate, AppSettings.maxRate);
+    expect(store.value.speechSpeed, maxSpeechSpeed);
+  });
+
+  test('former raw speechRate is ignored: back to normal speed', () async {
+    SharedPreferences.setMockInitialValues({
+      SettingsStore.prefsKey: jsonEncode({'name': 'Sam', 'speechRate': 0.3}),
+    });
+    final store = SettingsStore(await SharedPreferences.getInstance());
+    expect(store.value.speechSpeed, 1.0);
+    expect(store.value.name, 'Sam');
+  });
+
+  test('introSeen defaults to false and persists', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final a = SettingsStore(prefs);
+    expect(a.value.introSeen, isFalse);
+    await a.update(a.value.copyWith(introSeen: true));
+    expect(SettingsStore(prefs).value.introSeen, isTrue);
+  });
+
+  group('speech speed mapping', () {
+    test('web: 1.0 is normal', () {
+      expect(platformSpeechRate(1.0, isWeb: true), 1.0);
+      expect(platformSpeechRate(0.6, isWeb: true), closeTo(0.6, 1e-9));
+    });
+    test('Apple, Android and others: 0.5 is normal', () {
+      for (final p in [TargetPlatform.iOS, TargetPlatform.macOS, TargetPlatform.android, TargetPlatform.windows]) {
+        expect(platformSpeechRate(1.0, isWeb: false, platform: p), 0.5, reason: '$p');
+      }
+      expect(platformSpeechRate(1.4, isWeb: false, platform: TargetPlatform.iOS), closeTo(0.7, 1e-9));
+    });
+    test('out of range speeds are clamped', () {
+      expect(platformSpeechRate(9, isWeb: true), maxSpeechSpeed);
+      expect(platformSpeechRate(0.1, isWeb: false, platform: TargetPlatform.iOS), closeTo(0.3, 1e-9));
+    });
   });
 
   group('French voice selection', () {

@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'intro_screen.dart';
+
 import '../shared/settings.dart';
 import '../shared/speech_service.dart';
 import '../shared/ui/app_theme.dart';
@@ -26,7 +28,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _testVoice(AppSettings s) async {
     final speech = context.read<SpeechService>();
-    await speech.configure(gender: s.voice, rate: s.speechRate);
+    await speech.configure(gender: s.voice, speed: s.speechSpeed);
     await speech.speak(s.name.isEmpty ? 'Bonjour, voici ma voix.' : 'Bonjour ${s.name}, voici ma voix.');
   }
 
@@ -108,17 +110,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           Expanded(
                             child: Slider(
                               key: const ValueKey('rate-slider'),
-                              min: AppSettings.minRate,
-                              max: AppSettings.maxRate,
-                              value: s.speechRate.clamp(AppSettings.minRate, AppSettings.maxRate),
-                              onChanged: (v) => store.update(store.value.copyWith(speechRate: v)),
-                              onChangeEnd: (v) => _testVoice(store.value.copyWith(speechRate: v)),
+                              min: minSpeechSpeed,
+                              max: maxSpeechSpeed,
+                              divisions: 4,
+                              value: s.speechSpeed.clamp(minSpeechSpeed, maxSpeechSpeed),
+                              onChanged: (v) => store.update(store.value.copyWith(speechSpeed: v)),
+                              onChangeEnd: (v) => _testVoice(store.value.copyWith(speechSpeed: v)),
                             ),
                           ),
                           const Icon(Icons.speed, color: AppColors.inkSoft),
                         ],
                       ),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 12),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text('plus lent', style: TextStyle(fontSize: 16, color: AppColors.inkSoft)),
+                            Text('plus rapide', style: TextStyle(fontSize: 16, color: AppColors.inkSoft)),
+                          ],
+                        ),
+                      ),
                       const SizedBox(height: 8),
+                      ListTile(
+                        key: const ValueKey('replay-intro'),
+                        leading: const Icon(Icons.replay, size: 32),
+                        title: const Text('Revoir l\'introduction', style: TextStyle(fontSize: 22)),
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                          builder: (ctx) => IntroScreen(onDone: () => Navigator.of(ctx).pop()),
+                        )),
+                      ),
                       SwitchListTile(
                         key: const ValueKey('rewards-switch'),
                         title: const Text('Récompenses', style: TextStyle(fontSize: 22)),

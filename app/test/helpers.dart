@@ -13,20 +13,26 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Records what would be spoken, never touches a TTS engine.
 class FakeSpeechService implements SpeechService {
   final List<String> spoken = [];
+
+  /// Same order as [spoken]: whether each utterance interrupted the previous ones.
+  final List<bool> interrupts = [];
   int stops = 0;
   VoiceGender? gender;
-  double? rate;
+  double? speed;
 
   @override
-  Future<void> speak(String text) async => spoken.add(text);
+  Future<void> speak(String text, {bool interrupt = true}) async {
+    spoken.add(text);
+    interrupts.add(interrupt);
+  }
 
   @override
   Future<void> stop() async => stops++;
 
   @override
-  Future<void> configure({required VoiceGender gender, required double rate}) async {
+  Future<void> configure({required VoiceGender gender, required double speed}) async {
     this.gender = gender;
-    this.rate = rate;
+    this.speed = speed;
   }
 }
 

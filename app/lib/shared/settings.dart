@@ -9,57 +9,65 @@ class AppSettings {
   const AppSettings({
     this.name = '',
     this.voice = VoiceGender.female,
-    this.speechRate = 0.4,
+    this.speechSpeed = defaultSpeechSpeed,
     this.rewardsEnabled = true,
     this.reducedMotion = false,
+    this.introSeen = false,
   });
 
   final String name;
   final VoiceGender voice;
-  final double speechRate;
+  /// Relative voice speed, 1.0 = normal (see [platformSpeechRate]).
+  final double speechSpeed;
   final bool rewardsEnabled;
   final bool reducedMotion;
 
-  static const minRate = 0.2;
-  static const maxRate = 0.7;
+  /// The first-launch introduction was shown (and can be replayed from settings).
+  final bool introSeen;
 
   AppSettings copyWith({
     String? name,
     VoiceGender? voice,
-    double? speechRate,
+    double? speechSpeed,
     bool? rewardsEnabled,
     bool? reducedMotion,
+    bool? introSeen,
   }) =>
       AppSettings(
         name: name ?? this.name,
         voice: voice ?? this.voice,
-        speechRate: speechRate ?? this.speechRate,
+        speechSpeed: speechSpeed ?? this.speechSpeed,
         rewardsEnabled: rewardsEnabled ?? this.rewardsEnabled,
         reducedMotion: reducedMotion ?? this.reducedMotion,
+        introSeen: introSeen ?? this.introSeen,
       );
 
   Map<String, dynamic> toJson() => {
         'name': name,
         'voice': voice.name,
-        'speechRate': speechRate,
+        'speechSpeed': speechSpeed,
         'rewardsEnabled': rewardsEnabled,
         'reducedMotion': reducedMotion,
+        'introSeen': introSeen,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
     const d = AppSettings();
-    final rate = json['speechRate'];
+    // The former raw `speechRate` (platform dependent) is ignored on purpose:
+    // it was far too slow on the web, so everyone restarts at normal speed.
+    final speed = json['speechSpeed'];
     return AppSettings(
       name: json['name'] is String ? (json['name'] as String).trim() : d.name,
       voice: VoiceGender.values.firstWhere(
         (v) => v.name == json['voice'],
         orElse: () => d.voice,
       ),
-      speechRate: rate is num
-          ? rate.toDouble().clamp(minRate, maxRate)
-          : d.speechRate,
+      speechSpeed: speed is num
+          ? speed.toDouble().clamp(minSpeechSpeed, maxSpeechSpeed)
+          : d.speechSpeed,
       rewardsEnabled: json['rewardsEnabled'] is bool ? json['rewardsEnabled'] as bool : d.rewardsEnabled,
       reducedMotion: json['reducedMotion'] is bool ? json['reducedMotion'] as bool : d.reducedMotion,
+      introSeen: json['introSeen'] is bool ? json['introSeen'] as bool : d.introSeen,
     );
   }
 
@@ -68,12 +76,13 @@ class AppSettings {
       other is AppSettings &&
       other.name == name &&
       other.voice == voice &&
-      other.speechRate == speechRate &&
+      other.speechSpeed == speechSpeed &&
       other.rewardsEnabled == rewardsEnabled &&
-      other.reducedMotion == reducedMotion;
+      other.reducedMotion == reducedMotion &&
+      other.introSeen == introSeen;
 
   @override
-  int get hashCode => Object.hash(name, voice, speechRate, rewardsEnabled, reducedMotion);
+  int get hashCode => Object.hash(name, voice, speechSpeed, rewardsEnabled, reducedMotion, introSeen);
 }
 
 /// Holds the settings and persists them as JSON in shared_preferences.
