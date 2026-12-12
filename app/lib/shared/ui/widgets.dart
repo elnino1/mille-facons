@@ -20,6 +20,7 @@ class BigButton extends StatelessWidget {
     super.key,
     required this.onPressed,
     this.icon,
+    this.child,
     this.label,
     this.color = AppColors.accent,
     this.foreground = Colors.white,
@@ -29,6 +30,9 @@ class BigButton extends StatelessWidget {
 
   final VoidCallback? onPressed;
   final IconData? icon;
+
+  /// Custom content shown instead of [icon] (e.g. a small monster).
+  final Widget? child;
   final String? label;
   final Color color;
   final Color foreground;
@@ -55,10 +59,16 @@ class BigButton extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  if (icon != null) Icon(icon, size: 36, color: foreground),
-                  if (icon != null && label != null) const SizedBox(width: 12),
+                  ?child,
+                  if (child == null && icon != null) Icon(icon, size: 36, color: foreground),
+                  if ((icon != null || child != null) && label != null) const SizedBox(width: 12),
                   if (label != null)
-                    Text(label!, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: foreground)),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(label!, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: foreground)),
+                      ),
+                    ),
                 ],
               ),
             ),

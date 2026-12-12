@@ -40,15 +40,20 @@ class _FillFrameSceneState extends State<FillFrameScene> with SceneHelpers {
   void _start() {
     if (!mounted) return;
     widget.controller.setDontKnow(_onDontKnow);
-    widget.controller.say('Il y a ${spokenNumber(_k)} jetons. Touche les cases vides pour arriver à dix.');
+    widget.controller.say(
+      'Il y a déjà ${spokenNumber(_k)} ronds verts. Touche les cases vides pour arriver à dix.',
+      caption: 'Il y a déjà $_k ronds verts. Remplis le cadre jusqu\'à 10.',
+    );
   }
 
   void _finishRound({required bool hinted}) {
     setState(() => _done = true);
     final facts = '${spokenNumber(_k)} et ${spokenNumber(10 - _k)} font dix.';
-    widget.controller.speak(hinted
-        ? '${praise(PraiseStrategy.tried)} $facts'
-        : '${praise(PraiseStrategy.filled)} $facts');
+    // Queued: the last counted number is heard before the praise.
+    widget.controller.speak(
+      hinted ? '${praise(PraiseStrategy.tried)} $facts' : '${praise(PraiseStrategy.filled)} $facts',
+      interrupt: false,
+    );
   }
 
   void _onCell(int i) {
@@ -60,7 +65,7 @@ class _FillFrameSceneState extends State<FillFrameScene> with SceneHelpers {
     if (total == 10) {
       _finishRound(hinted: _hintLevel > 0);
     } else {
-      widget.controller.speak(spokenNumber(total));
+      widget.controller.speak(spokenNumber(total), interrupt: false);
     }
   }
 
@@ -138,22 +143,11 @@ class _FillFrameSceneState extends State<FillFrameScene> with SceneHelpers {
                     width: 560,
                   ),
                   const SizedBox(height: 24),
-                  SizedBox(
-                    height: 64,
-                    child: _done
-                        ? Text('$_k + ${10 - _k} = 10',
-                            key: const ValueKey('equation'),
-                            style: const TextStyle(fontSize: 48, fontWeight: FontWeight.w600, color: AppColors.ink))
-                        : null,
-                  ),
+                  _RunningCount(start: _k, added: _mine.length, done: _done),
                 ],
               ),
             ),
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Text('Complète jusqu\'à 10', style: Theme.of(context).textTheme.headlineMedium),
         ),
         SizedBox(
           height: 96,
@@ -167,6 +161,57 @@ class _FillFrameSceneState extends State<FillFrameScene> with SceneHelpers {
                   ),
                 )
               : null,
+        ),
+      ],
+    );
+  }
+}
+
+/// Live count under the frame: [start] green + [added] yellow = total, then
+/// "il en manque n" or, when full, "4 et 6 font 10".
+class _RunningCount extends StatelessWidget {
+  const _RunningCount({required this.start, required this.added, required this.done});
+  final int start;
+  final int added;
+  final bool done;
+
+  Widget _chip(Key key, int n, Color color) => Container(
+        key: key,
+        width: 72,
+        height: 72,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(20)),
+        child: Text('$n', style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w700, color: AppColors.ink)),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    const op = TextStyle(fontSize: 44, fontWeight: FontWeight.w600, color: AppColors.inkSoft);
+    final total = start + added;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          key: const ValueKey('running'),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _chip(const ValueKey('chip-start'), start, AppColors.unit),
+            const Padding(padding: EdgeInsets.symmetric(horizontal: 14), child: Text('+', style: op)),
+            _chip(const ValueKey('chip-added'), added, AppColors.warm),
+            const Padding(padding: EdgeInsets.symmetric(horizontal: 14), child: Text('=', style: op)),
+            Text('$total',
+                key: const ValueKey('chip-total'),
+                style: const TextStyle(fontSize: 52, fontWeight: FontWeight.w700, color: AppColors.ink)),
+          ],
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 48,
+          child: Text(
+            done ? '$start et $added font 10' : 'il en manque ${10 - total}',
+            key: const ValueKey('missing'),
+            style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600, color: AppColors.ink),
+          ),
         ),
       ],
     );

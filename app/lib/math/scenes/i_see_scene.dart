@@ -9,6 +9,7 @@ import '../../shared/ui/widgets.dart';
 import '../decomposition.dart';
 import '../number_words.dart';
 import '../representations/dice_pattern.dart';
+import '../representations/ten_frame.dart';
 import 'scene_base.dart';
 
 /// How long a pattern stays visible before being covered.
@@ -20,12 +21,14 @@ class ISeeScene extends StatelessWidget {
   final SceneController controller;
   final Random? random;
 
-  /// First an easy value, then 1-6 patterns, then structured 7-10.
+  /// Two values up to 6 (the first one easy), two structured 7-10 and two
+  /// "10 et n" values 11-20.
   static List<int> planValues(Random rng) {
     final easy = [2, 3]..shuffle(rng);
     final mid = [4, 5, 6]..shuffle(rng);
     final high = [7, 8, 9, 10]..shuffle(rng);
-    return [easy.first, mid[0], mid[1], high[0], high[1]];
+    final teens = [for (var v = 11; v <= 20; v++) v]..shuffle(rng);
+    return [easy.first, mid.first, high[0], high[1], teens[0], teens[1]];
   }
 
   @override
@@ -37,9 +40,9 @@ class ISeeScene extends StatelessWidget {
         for (final v in values)
           QuizRound(
             answer: v,
-            min: 1,
-            max: 10,
-            prompt: 'Combien ?',
+            min: v > 10 ? 11 : 1,
+            max: v > 10 ? 20 : 10,
+            prompt: 'Combien y en a-t-il ?',
             spokenPrompt: 'Regarde bien. Combien y en a-t-il ?',
             visual: (context, phase) => _SeeVisual(value: v, phase: phase),
             explanation: 'Ici, il y a ${decompositionSpoken(v)}.',
@@ -92,22 +95,26 @@ class _SeeVisualState extends State<_SeeVisual> {
     final revealed = explained || _visible;
     final v = widget.value;
     final (a, b) = decompose(v);
-    final w = v > 6 ? 150 * 2 + 18.0 : 150.0;
+    final teen = v > 10;
+    final w = teen ? 260.0 : (v > 6 ? 150 * 2 + 18.0 : 150.0);
+    final h = teen ? DoubleTenFrame.heightFor(260) : 150.0;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         revealed
-            ? DicePattern(
+            ? (teen
+                ? DoubleTenFrame(value: v, width: 260)
+                : DicePattern(
                 value: v,
                 size: 150,
                 color: AppColors.unit,
                 secondColor: explained ? AppColors.warm : null,
                 splitAt: explained ? a : null,
-              )
+              ))
             : Container(
                 key: const ValueKey('cover'),
                 width: w,
-                height: 150,
+                height: h,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: AppColors.accentSoft,

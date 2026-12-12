@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mille_facons/math/answer_choices.dart';
 import 'package:mille_facons/math/representations/dice_pattern.dart';
+import 'package:mille_facons/math/representations/digit_word.dart';
 import 'package:mille_facons/math/representations/hands_view.dart';
 import 'package:mille_facons/math/representations/part_whole_bar.dart';
 import 'package:mille_facons/math/representations/ten_frame.dart';
@@ -78,7 +79,7 @@ void main() {
       expect(h.env.speech.spoken.last, 'trois');
     });
 
-    testWidgets('bounds 0..10 and 7-10 use two faces', (tester) async {
+    testWidgets('bounds 0..20; above 10 it is "10 et n"', (tester) async {
       final h = SceneHarness(await TestEnv.create());
       await h.pump(tester, (c) => LinkedViewScene(controller: c));
       for (var i = 0; i < 7; i++) {
@@ -87,9 +88,36 @@ void main() {
       }
       expect(tester.widget<DicePattern>(find.byType(DicePattern)).value, 10);
       expect(find.text('dix'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('plus')), warnIfMissed: false);
+      expect(find.byType(DoubleTenFrame), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('plus')));
       await tester.pump();
+      // 11: dice replaced by "10 + 1", two ten-frames, ten fingers + 1.
+      expect(find.byType(DicePattern), findsNothing);
+      expect(find.byKey(const ValueKey('ten-plus')), findsOneWidget);
+      expect(find.byKey(const ValueKey('ten-fingers')), findsOneWidget);
+      expect(find.text('10 doigts + 1'), findsOneWidget);
+      expect(tester.widget<DoubleTenFrame>(find.byType(DoubleTenFrame)).value, 11);
+      expect(h.env.speech.spoken.last, 'onze, c\'est dix et un');
+      for (var i = 0; i < 12; i++) {
+        await tester.tap(find.byKey(const ValueKey('plus')), warnIfMissed: false);
+        await tester.pump();
+      }
+      expect(tester.widget<DoubleTenFrame>(find.byType(DoubleTenFrame)).value, 20);
+      expect(find.text('vingt'), findsOneWidget);
+      // Going back below 11 restores the classic representations.
+      for (var i = 0; i < 10; i++) {
+        await tester.tap(find.byKey(const ValueKey('minus')));
+        await tester.pump();
+      }
       expect(tester.widget<DicePattern>(find.byType(DicePattern)).value, 10);
+    });
+
+    testWidgets('digits carry no shape mark under them (unless asked for)', (tester) async {
+      Finder marks() => find.byWidgetPredicate((w) => w is SizedBox && w.height == 36);
+      await tester.pumpWidget(const MaterialApp(home: DigitWord(value: 12)));
+      expect(marks(), findsNothing);
+      await tester.pumpWidget(const MaterialApp(home: DigitWord(value: 12, showShapeMarks: true)));
+      expect(marks(), findsNWidgets(2));
     });
 
     testWidgets('finish button appears after a few changes', (tester) async {
@@ -240,7 +268,8 @@ void main() {
       await tester.pump();
       expect(find.byKey(const ValueKey('next')), findsOneWidget);
       expect(h.env.speech.spoken.last, contains('neuf et un font dix'));
-      expect(find.text('9 + 1 = 10'), findsOneWidget);
+      expect(find.text('9 et 1 font 10'), findsOneWidget);
+      expect(find.text('9 + 1 = 10'), findsNothing);
     });
 
     testWidgets('hint shows numbers in empty cells; a second hint fills them', (tester) async {

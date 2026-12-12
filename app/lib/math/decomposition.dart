@@ -1,6 +1,6 @@
 import 'number_words.dart';
 
-/// Natural split of 1..10 into two groups, matching the dice patterns
+/// Natural split of 1..20 (11..20 are "10 et n") into two groups, matching the dice patterns
 /// (4 = 2 + 2, 6 = 3 + 3, 7 = 5 + 2...).
 (int, int) decompose(int n) {
   switch (n) {
@@ -19,7 +19,7 @@ import 'number_words.dart';
     case 6:
       return (3, 3);
     default:
-      return (5, n - 5);
+      return n > 10 ? (10, n - 10) : (5, n - 5);
   }
 }
 

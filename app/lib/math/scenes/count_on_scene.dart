@@ -63,7 +63,9 @@ class _CountOnSceneState extends State<CountOnScene> with SceneHelpers {
     if (!mounted) return;
     widget.controller.setDontKnow(_onDontKnow);
     widget.controller.say(
-        'Il y a ${spokenNumber(_box)} dans la boîte. Touche chaque jeton, on compte à partir de ${spokenNumber(_box)}.');
+      'Il y a ${spokenNumber(_box)} dans la boîte. Touche chaque jeton, on compte à partir de ${spokenNumber(_box)}.',
+      caption: 'Touche les jetons : on compte à partir de $_box.',
+    );
   }
 
   String _countFrom() =>
@@ -71,7 +73,9 @@ class _CountOnSceneState extends State<CountOnScene> with SceneHelpers {
 
   void _askQuestion(String spokenBefore) {
     setState(() => _stage = _Stage.question);
-    widget.controller.say('$spokenBefore Combien y en a-t-il en tout ?');
+    // Queued: the last number is heard before the question.
+    widget.controller.say('$spokenBefore Combien y en a-t-il en tout ?',
+        caption: 'Combien y en a-t-il en tout ?', interrupt: false);
   }
 
   void _tapCounter(int i) {
@@ -84,7 +88,7 @@ class _CountOnSceneState extends State<CountOnScene> with SceneHelpers {
     if (_tapped == _loose) {
       _askQuestion('${spokenNumber(n)}.');
     } else {
-      widget.controller.speak(spokenNumber(n));
+      widget.controller.speak(spokenNumber(n), interrupt: false);
     }
   }
 
@@ -100,7 +104,9 @@ class _CountOnSceneState extends State<CountOnScene> with SceneHelpers {
     final hint = 'La boîte reste fermée : il y a ${spokenNumber(_box)}. Ensuite : ${_countFrom()}. '
         'Ça fait ${spokenNumber(_total)}.';
     widget.controller.speak('${praise(PraiseStrategy.tried)} $hint');
-    if (wasCounting) widget.controller.instruction = '$hint Combien y en a-t-il en tout ?';
+    if (wasCounting) {
+      widget.controller.remember('$hint Combien y en a-t-il en tout ?', caption: 'Combien y en a-t-il en tout ?');
+    }
   }
 
   void _onChoice(int value) {
@@ -200,13 +206,6 @@ class _CountOnSceneState extends State<CountOnScene> with SceneHelpers {
                 ],
               ),
             ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Text(
-            _stage == _Stage.counting ? 'Touche les jetons' : 'Combien en tout ?',
-            style: Theme.of(context).textTheme.headlineMedium,
           ),
         ),
         SizedBox(

@@ -93,7 +93,19 @@ class _ScenePlayerScreenState extends State<ScenePlayerScreen> {
                     semanticLabel: 'Retour',
                     onPressed: () => Navigator.of(context).pop(),
                   ),
-                  const Spacer(),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Text(
+                        '${widget.topic.title} · ${widget.scene.title}',
+                        key: const ValueKey('scene-title'),
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.inkSoft),
+                      ),
+                    ),
+                  ),
                   if (_stage == _Stage.playing)
                     RoundIconButton(
                       key: const ValueKey('repeat'),
@@ -102,10 +114,34 @@ class _ScenePlayerScreenState extends State<ScenePlayerScreen> {
                       color: AppColors.accent,
                       iconColor: Colors.white,
                       onPressed: _ctrl.repeat,
-                    ),
+                    )
+                  else
+                    const SizedBox(width: kMinTarget),
                 ],
               ),
             ),
+            if (_stage == _Stage.playing)
+              ListenableBuilder(
+                listenable: _ctrl,
+                builder: (context, _) => _ctrl.caption.isEmpty
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                        child: Text(
+                          _ctrl.caption,
+                          key: const ValueKey('caption'),
+                          textAlign: TextAlign.center,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: MediaQuery.sizeOf(context).width < 600 ? 24 : 32,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.ink,
+                            height: 1.2,
+                          ),
+                        ),
+                      ),
+              ),
             Expanded(child: _body()),
             if (_stage == _Stage.playing)
               ListenableBuilder(

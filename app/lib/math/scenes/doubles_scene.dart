@@ -30,7 +30,7 @@ class DoublesScene extends StatelessWidget {
             answer: 2 * n,
             min: 2,
             max: 10,
-            prompt: 'Combien en tout ?',
+            prompt: '$n et $n : combien en tout ?',
             spokenPrompt: '${spokenNumber(n)} et ${spokenNumber(n)}. Combien en tout ?',
             visual: (context, phase) => _DoubleVisual(n: n, phase: phase),
             explanation:

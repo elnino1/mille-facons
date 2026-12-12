@@ -36,9 +36,9 @@ class TwoHandsScene extends StatelessWidget {
             spokenPrompt: 'Il y a ${spokenNumber(k)} doigts levés. Combien de doigts sont baissés ?',
             visual: (context, phase) => _HandsVisual(k: k, phase: phase),
             explanation:
-                'Il y a ${spokenNumber(k)} doigts levés. Les doigts baissés sont en bleu : il y en a ${spokenNumber(10 - k)}.',
+                'Il y a ${spokenNumber(k)} doigts levés. Les doigts baissés sont repliés, en bleu : il y en a ${spokenNumber(10 - k)}.',
             hintSpeech:
-                'Regarde les doigts en bleu, ce sont les doigts baissés. Il y en a ${spokenNumber(10 - k)}. '
+                'Regarde les doigts repliés, en bleu : ce sont les doigts baissés. Il y en a ${spokenNumber(10 - k)}. '
                 '${spokenNumber(k)} et ${spokenNumber(10 - k)} font dix.',
             strategy: PraiseStrategy.complement,
             praiseArgs: {'a': spokenNumber(k), 'b': spokenNumber(10 - k)},

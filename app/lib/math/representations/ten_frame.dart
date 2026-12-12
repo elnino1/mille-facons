@@ -90,3 +90,34 @@ class TenFrame extends StatelessWidget {
     );
   }
 }
+
+/// Numbers 11..20 as "10 et n": a full ten-frame (first color) above a second
+/// ten-frame holding the n extra cells (second color).
+class DoubleTenFrame extends StatelessWidget {
+  const DoubleTenFrame({super.key, required this.value, this.width = 260});
+
+  /// 10..20.
+  final int value;
+  final double width;
+
+  static const gap = 14.0;
+
+  /// Total height for a given frame [width].
+  static double heightFor(double width) => (width / 5) * 4 + gap;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = value.clamp(10, 20);
+    return Semantics(
+      label: '$v, c\'est dix et ${v - 10}',
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TenFrame(filled: {for (var i = 0; i < 10; i++) i}, width: width),
+          const SizedBox(height: gap),
+          TenFrame(accent: {for (var i = 0; i < v - 10; i++) i}, width: width),
+        ],
+      ),
+    );
+  }
+}

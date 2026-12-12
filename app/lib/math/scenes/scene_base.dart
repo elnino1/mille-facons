@@ -17,18 +17,35 @@ class SceneController extends ChangeNotifier {
 
   final SpeechService _speech;
   String instruction = '';
+
+  /// One short line shown in large text under the top bar: the written
+  /// reminder of the current instruction.
+  String caption = '';
   VoidCallback? onDontKnow;
   VoidCallback? onFinished;
   bool _disposed = false;
 
   /// Speaks [text] and remembers it as the instruction replayed by "repeat".
-  void say(String text) {
+  /// [caption] is the written reminder (defaults to [text]). With
+  /// `interrupt: false` the text waits for what is already being said.
+  void say(String text, {String? caption, bool interrupt = true}) {
     instruction = text;
-    _speech.speak(text);
+    this.caption = caption ?? text;
+    _speech.speak(text, interrupt: interrupt);
+    if (!_disposed) notifyListeners();
   }
 
-  /// Speaks without changing the instruction to repeat.
-  void speak(String text) => _speech.speak(text);
+  /// Changes the instruction replayed by "repeat" and its written reminder,
+  /// without speaking.
+  void remember(String text, {String? caption}) {
+    instruction = text;
+    this.caption = caption ?? text;
+    if (!_disposed) notifyListeners();
+  }
+
+  /// Speaks without changing the instruction to repeat. Use `interrupt: false`
+  /// when counting so that every number is heard in order.
+  void speak(String text, {bool interrupt = true}) => _speech.speak(text, interrupt: interrupt);
 
   void repeat() {
     if (instruction.isNotEmpty) _speech.speak(instruction);
@@ -85,7 +102,7 @@ class QuizRound {
   final int min;
   final int max;
 
-  /// Short text shown on screen.
+  /// Short written reminder of the instruction, shown by the scene player.
   final String prompt;
 
   /// Spoken instruction (also replayed by the repeat button).
@@ -141,7 +158,7 @@ class _QuizSceneState extends State<QuizScene> with SceneHelpers {
   void _startRound() {
     if (!mounted) return;
     widget.controller.setDontKnow(_onDontKnow);
-    widget.controller.say(_round.spokenPrompt);
+    widget.controller.say(_round.spokenPrompt, caption: _round.prompt);
   }
 
   void _onDontKnow() {
@@ -210,10 +227,6 @@ class _QuizSceneState extends State<QuizScene> with SceneHelpers {
               ),
             ),
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Text(round.prompt, style: Theme.of(context).textTheme.headlineMedium, textAlign: TextAlign.center),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
