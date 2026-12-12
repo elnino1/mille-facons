@@ -3,8 +3,9 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../../shared/praise.dart';
-import '../../shared/ui/app_theme.dart';
+import '../../shared/ui/equation.dart';
 import '../number_words.dart';
+import '../texts_fr.dart';
 import '../representations/hands_view.dart';
 import '../representations/ten_frame.dart';
 import 'scene_base.dart';
@@ -30,13 +31,15 @@ class DoublesScene extends StatelessWidget {
             answer: 2 * n,
             min: 2,
             max: 10,
-            prompt: '$n et $n : combien en tout ?',
-            spokenPrompt: '${spokenNumber(n)} et ${spokenNumber(n)}. Combien en tout ?',
-            visual: (context, phase) => _DoubleVisual(n: n, phase: phase),
-            explanation:
-                'Il y a ${spokenNumber(n)} en haut et ${spokenNumber(n)} en bas. Ça fait ${spokenNumber(2 * n)}.',
-            hintSpeech:
-                '${spokenNumber(n)} d\'un côté, ${spokenNumber(n)} de l\'autre. Ensemble : ${spokenNumber(2 * n)}.',
+            prompt: Fr.doublesCaption,
+            spokenPrompt: Fr.doublesSpoken,
+            visual: (context, phase) => _DoubleVisual(n: n),
+            question: (context, phase) {
+              final known = phase == QuizPhase.hint || phase == QuizPhase.solved;
+              return Equation([n, '+', n, '=', known ? 2 * n : null], key: const ValueKey('equation'));
+            },
+            explanation: Fr.doublesExplanation(n),
+            hintSpeech: Fr.doublesHint(n),
             strategy: PraiseStrategy.doubles,
             praiseArgs: {'n': spokenNumber(n), 'total': spokenNumber(2 * n)},
           ),
@@ -46,13 +49,11 @@ class DoublesScene extends StatelessWidget {
 }
 
 class _DoubleVisual extends StatelessWidget {
-  const _DoubleVisual({required this.n, required this.phase});
+  const _DoubleVisual({required this.n});
   final int n;
-  final QuizPhase phase;
 
   @override
   Widget build(BuildContext context) {
-    final known = phase == QuizPhase.hint || phase == QuizPhase.solved;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -62,12 +63,6 @@ class _DoubleVisual extends StatelessWidget {
           filled: {for (var i = 0; i < n; i++) i},
           accent: {for (var i = 0; i < n; i++) 5 + i},
           width: 340,
-        ),
-        const SizedBox(height: 16),
-        Text(
-          known ? '$n + $n = ${2 * n}' : '$n + $n = ?',
-          key: const ValueKey('equation'),
-          style: const TextStyle(fontSize: 48, fontWeight: FontWeight.w600, color: AppColors.ink),
         ),
       ],
     );

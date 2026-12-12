@@ -1,10 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../math/texts_fr.dart';
+import '../math/topics.dart';
 import '../shared/monster.dart';
+import '../shared/monster_goal.dart';
 import '../shared/monster_painter.dart';
+import '../shared/settings.dart';
 import '../shared/speech_service.dart';
 import '../shared/ui/app_theme.dart';
+import '../shared/ui/monster_lineup.dart';
+import '../shared/ui/pop_in.dart';
 import '../shared/ui/widgets.dart';
 
 class _IntroPage {
@@ -14,8 +20,9 @@ class _IntroPage {
   final Widget Function() visual;
 }
 
-/// Short spoken and written introduction: the goal is to collect monsters.
-/// Shown on first launch and replayable from the settings.
+/// Short story in three pages, spoken and written: the monsters have hidden in
+/// the lands of numbers (the topics); the goal is to find them all. Shown on
+/// first launch and replayable from the settings; always skippable.
 class IntroScreen extends StatefulWidget {
   const IntroScreen({super.key, required this.onDone});
 
@@ -28,37 +35,80 @@ class IntroScreen extends StatefulWidget {
 
 class _IntroScreenState extends State<IntroScreen> {
   late final SpeechService _speech = context.read<SpeechService>();
+  late final String _name = context.read<SettingsStore>().value.name;
   int _index = 0;
 
-  static Widget _row(List<Widget> children) =>
-      Row(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: children);
-
-  static final List<_IntroPage> pages = [
+  late final List<_IntroPage> pages = [
+    // 1. The round monster greets the child by name.
     _IntroPage(
-      'Bonjour ! Ici, tu vas collectionner des monstres.',
-      'Collectionne des monstres !',
-      () => _row([
-        for (final f in MonsterFamily.values)
-          MonsterView(config: const MonsterConfig().copyWith(family: f, colorIndex: f.index), size: 110),
-      ]),
+      Fr.introHello(_name),
+      Fr.introHelloCaption,
+      () => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            key: const ValueKey('intro-greeting'),
+            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+            decoration: BoxDecoration(
+              color: AppColors.accentSoft,
+              borderRadius: BorderRadius.circular(28),
+            ),
+            child: Text(
+              Fr.introGreeting(_name),
+              style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w800, color: AppColors.ink),
+            ),
+          ),
+          const SizedBox(height: 12),
+          PopIn(children: [MonsterView(config: const MonsterConfig(), size: 220)]),
+        ],
+      ),
     ),
+    // 2. Each topic is a land where a monster hides.
     _IntroPage(
-      'Chaque thème réveille un nouveau monstre.',
-      'Chaque thème réveille un nouveau monstre.',
-      () => _row([
-        MonsterView(config: const MonsterConfig(), size: 130, silhouette: true),
-        const Icon(Icons.arrow_forward_rounded, size: 48, color: AppColors.inkSoft),
-        MonsterView(config: const MonsterConfig(family: MonsterFamily.dragon, colorIndex: 1), size: 150),
-      ]),
+      Fr.introLands,
+      Fr.introLandsCaption,
+      () => PopIn(
+        spacing: 40,
+        stagger: 250,
+        children: [
+          for (var i = 0; i < topics.length; i++)
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(28),
+                    border: Border.all(color: AppColors.line, width: 2),
+                  ),
+                  child: Icon(topics[i].icon, size: 64, color: AppColors.accent),
+                ),
+                const SizedBox(height: 12),
+                Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    MonsterView(
+                      config: const MonsterConfig().copyWith(family: MonsterFamily.values[(i + 1) % MonsterFamily.values.length]),
+                      size: 130,
+                      silhouette: true,
+                    ),
+                    const Text('?', style: TextStyle(fontSize: 52, fontWeight: FontWeight.w800, color: AppColors.inkSoft)),
+                  ],
+                ),
+              ],
+            ),
+        ],
+      ),
     ),
+    // 3. The goal: find them all.
     _IntroPage(
-      'Chaque exercice lui donne un accessoire.',
-      'Chaque exercice lui donne un accessoire.',
-      () => _row([
-        MonsterView(config: const MonsterConfig(colorIndex: 2, accessory: Accessory.crown), size: 130),
-        MonsterView(config: const MonsterConfig(colorIndex: 4, accessory: Accessory.glasses), size: 130),
-        MonsterView(config: const MonsterConfig(colorIndex: 5, accessory: Accessory.cap), size: 130),
-      ]),
+      Fr.introGoal(totalMonsters),
+      Fr.monstersToFind(totalMonsters),
+      () => ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 460),
+        child: const MonsterLineup(found: {}, base: MonsterConfig(), size: 120, pop: true),
+      ),
     ),
   ];
 
@@ -102,7 +152,7 @@ class _IntroScreenState extends State<IntroScreen> {
                   RoundIconButton(
                     key: const ValueKey('intro-repeat'),
                     icon: Icons.volume_up_rounded,
-                    semanticLabel: 'Répéter',
+                    semanticLabel: Fr.repeat,
                     color: AppColors.accent,
                     iconColor: Colors.white,
                     onPressed: _say,
@@ -121,7 +171,11 @@ class _IntroScreenState extends State<IntroScreen> {
               child: Center(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Padding(padding: const EdgeInsets.all(16), child: page.visual()),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    // A new key per page restarts the pop-in animations.
+                    child: KeyedSubtree(key: ValueKey('intro-page-$_index'), child: page.visual()),
+                  ),
                 ),
               ),
             ),
@@ -132,8 +186,8 @@ class _IntroScreenState extends State<IntroScreen> {
                 key: const ValueKey('intro-caption'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: MediaQuery.sizeOf(context).width < 600 ? 26 : 34,
-                  fontWeight: FontWeight.w600,
+                  fontSize: MediaQuery.sizeOf(context).width < 600 ? 28 : 38,
+                  fontWeight: FontWeight.w700,
                   color: AppColors.ink,
                 ),
               ),
@@ -163,7 +217,7 @@ class _IntroScreenState extends State<IntroScreen> {
                 onPressed: _next,
                 icon: last ? Icons.check : Icons.arrow_forward,
                 color: last ? AppColors.unit : AppColors.accent,
-                semanticLabel: last ? 'C\'est parti' : 'Suite',
+                semanticLabel: last ? Fr.introGoalLabel : Fr.next,
                 minSize: 88,
               ),
             ),

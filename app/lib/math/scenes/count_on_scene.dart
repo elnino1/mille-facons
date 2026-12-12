@@ -3,12 +3,14 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../../shared/praise.dart';
-import '../../shared/ui/app_theme.dart';
 import '../../shared/ui/widgets.dart';
 import '../answer_choices.dart';
 import '../number_words.dart';
 import '../representations/counters.dart';
+import '../texts_fr.dart';
+import '../../shared/ui/equation.dart';
 import 'scene_base.dart';
+import 'scene_layout.dart';
 
 enum _Stage { counting, question, solved }
 
@@ -62,10 +64,7 @@ class _CountOnSceneState extends State<CountOnScene> with SceneHelpers {
   void _start() {
     if (!mounted) return;
     widget.controller.setDontKnow(_onDontKnow);
-    widget.controller.say(
-      'Il y a ${spokenNumber(_box)} dans la boîte. Touche chaque jeton, on compte à partir de ${spokenNumber(_box)}.',
-      caption: 'Touche les jetons : on compte à partir de $_box.',
-    );
+    widget.controller.say(Fr.countOnSpoken(_box), caption: Fr.countOnCaption(_box));
   }
 
   String _countFrom() =>
@@ -74,8 +73,8 @@ class _CountOnSceneState extends State<CountOnScene> with SceneHelpers {
   void _askQuestion(String spokenBefore) {
     setState(() => _stage = _Stage.question);
     // Queued: the last number is heard before the question.
-    widget.controller.say('$spokenBefore Combien y en a-t-il en tout ?',
-        caption: 'Combien y en a-t-il en tout ?', interrupt: false);
+    widget.controller.say('$spokenBefore ${Fr.countOnQuestionSpoken}',
+        caption: Fr.countOnQuestionCaption, interrupt: false);
   }
 
   void _tapCounter(int i) {
@@ -101,11 +100,10 @@ class _CountOnSceneState extends State<CountOnScene> with SceneHelpers {
       _tapped = _loose;
       _stage = _Stage.question;
     });
-    final hint = 'La boîte reste fermée : il y a ${spokenNumber(_box)}. Ensuite : ${_countFrom()}. '
-        'Ça fait ${spokenNumber(_total)}.';
+    final hint = Fr.countOnHint(_box, _countFrom(), _total);
     widget.controller.speak('${praise(PraiseStrategy.tried)} $hint');
     if (wasCounting) {
-      widget.controller.remember('$hint Combien y en a-t-il en tout ?', caption: 'Combien y en a-t-il en tout ?');
+      widget.controller.remember('$hint ${Fr.countOnQuestionSpoken}', caption: Fr.countOnQuestionCaption);
     }
   }
 
@@ -115,13 +113,13 @@ class _CountOnSceneState extends State<CountOnScene> with SceneHelpers {
       final retried = _tries.isNotEmpty;
       setState(() => _stage = _Stage.solved);
       final strategy = _hinted ? null : (retried ? PraiseStrategy.retried : PraiseStrategy.countedOn);
-      final extra = '${spokenNumber(_box)} et ${spokenNumber(_loose)} font ${spokenNumber(_total)}.';
+      final extra = Fr.countOnSolved(_box, _loose, _total);
       widget.controller.speak(
           strategy == null ? extra : '${praise(strategy, {'n': spokenNumber(_box)})} $extra');
     } else {
       setState(() => _tries.add(value));
-      widget.controller.speak('${praiseGen.calmIntro()} La boîte reste fermée, il y a ${spokenNumber(_box)}. '
-          'On continue : ${_countFrom()}. ${praiseGen.retryInvitation()}');
+      widget.controller
+          .speak('${praiseGen.calmIntro()} ${Fr.countOnRetry(_box, _countFrom())} ${praiseGen.retryInvitation()}');
     }
   }
 
@@ -146,101 +144,56 @@ class _CountOnSceneState extends State<CountOnScene> with SceneHelpers {
   Widget build(BuildContext context) {
     final showEquation = _stage == _Stage.solved || _hinted;
     final canNext = _stage == _Stage.solved || _hinted;
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              for (var i = 0; i < _plan.length; i++)
-                Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 5),
-                  width: 14,
-                  height: 14,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: i <= _index ? AppColors.accent : AppColors.line,
-                  ),
-                ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: Center(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      NumberBox(value: _box, size: 170),
-                      const SizedBox(width: 48),
-                      for (var i = 0; i < _loose; i++)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          child: CounterToken(
-                            key: ValueKey('counter$i'),
-                            size: 84,
-                            selected: _tappedIdx.contains(i),
-                            label: _tappedIdx.contains(i) ? '${_box + _tappedIdx.toList().indexOf(i) + 1}' : null,
-                            onTap: () => _tapCounter(i),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  SizedBox(
-                    height: 64,
-                    child: _stage == _Stage.counting
-                        ? null
-                        : Text(
-                            showEquation ? '$_box + $_loose = $_total' : '$_box + $_loose = ?',
-                            key: const ValueKey('equation'),
-                            style: const TextStyle(fontSize: 48, fontWeight: FontWeight.w600, color: AppColors.ink),
-                          ),
-                  ),
-                ],
+    return SceneLayout(
+      progress: ProgressDots(total: _plan.length, current: _index),
+      visual: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          NumberBox(value: _box, size: 170),
+          const SizedBox(width: 48),
+          for (var i = 0; i < _loose; i++)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: CounterToken(
+                key: ValueKey('counter$i'),
+                size: 84,
+                selected: _tappedIdx.contains(i),
+                label: _tappedIdx.contains(i) ? '${_box + _tappedIdx.toList().indexOf(i) + 1}' : null,
+                onTap: () => _tapCounter(i),
               ),
             ),
-          ),
-        ),
-        SizedBox(
-          height: 110,
-          child: _stage == _Stage.counting
-              ? null
-              : Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 20,
-                  children: [
-                    for (final c in _choices)
-                      ChoiceButton(
-                        value: c,
-                        state: _tries.contains(c)
-                            ? ChoiceState.dimmed
-                            : (_stage == _Stage.solved && c == _total ? ChoiceState.correct : ChoiceState.normal),
-                        onTap: () => _onChoice(c),
-                      ),
-                  ],
+        ],
+      ),
+      question: SizedBox(
+        height: 84,
+        child: _stage == _Stage.counting
+            ? null
+            : Center(
+                child: Equation(
+                  [_box, '+', _loose, '=', showEquation ? _total : null],
+                  key: const ValueKey('equation'),
                 ),
-        ),
-        SizedBox(
-          height: 88,
-          child: canNext
-              ? Center(
-                  child: BigButton(
-                    key: const ValueKey('next'),
-                    onPressed: _next,
-                    icon: Icons.arrow_forward,
-                    semanticLabel: 'Suite',
-                  ),
-                )
-              : null,
-        ),
-      ],
+              ),
+      ),
+      controls: SizedBox(
+        height: 110,
+        child: _stage == _Stage.counting
+            ? null
+            : ChoiceRow(
+                children: [
+                  for (final c in _choices)
+                    ChoiceButton(
+                      value: c,
+                      state: _tries.contains(c)
+                          ? ChoiceState.dimmed
+                          : (_stage == _Stage.solved && c == _total ? ChoiceState.correct : ChoiceState.normal),
+                      onTap: () => _onChoice(c),
+                    ),
+                ],
+              ),
+      ),
+      action: NextSlot(onPressed: canNext ? _next : null),
     );
   }
 }

@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mille_facons/math/answer_choices.dart';
+import 'package:mille_facons/math/decomposition.dart';
 import 'package:mille_facons/math/representations/dice_pattern.dart';
 import 'package:mille_facons/math/representations/digit_word.dart';
 import 'package:mille_facons/math/representations/hands_view.dart';
@@ -159,7 +160,7 @@ void main() {
       await tester.tap(choice(wrong));
       await tester.pump();
       // decomposition is displayed on the pattern, not a "wrong" message
-      expect(find.textContaining(' et '), findsWidgets);
+      expect(find.byKey(const ValueKey('equation')), findsOneWidget);
       expect(find.byKey(const ValueKey('next')), findsNothing);
       await tester.tap(choice(answer));
       await tester.pump();
@@ -175,9 +176,10 @@ void main() {
       h.controller.onDontKnow!();
       await tester.pump();
       final v = ISeeScene.planValues(seeded()).first;
-      expect(find.textContaining('$v = '), findsOneWidget);
+      final (a, b) = decompose(v);
+      expect(equation(b == 0 ? '$v' : '$v = $a et $b'), findsOneWidget);
       expect(find.byKey(const ValueKey('next')), findsOneWidget);
-      expect(h.env.speech.spoken.last, contains('Il y a'));
+      expect(h.env.speech.spoken.last, contains('c\'est'));
       expectCalm(h.env.speech.spoken);
       await unmount(tester);
     });
@@ -201,11 +203,12 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('counter0')));
       await tester.pump();
       expect(h.env.speech.spoken.last, contains('six'));
-      expect(h.env.speech.spoken.last, contains('Combien'));
+      expect(h.env.speech.spoken.last, contains('Choisis'));
+      expect(equation('5 + 1 = ?'), findsOneWidget);
       await tester.tap(choice(6));
       await tester.pump();
       expect(h.env.speech.spoken.last, contains('cinq'));
-      expect(h.env.speech.spoken.any((s) => s.contains('à partir de cinq')), isTrue);
+      expect(h.env.speech.spoken.any((s) => s.contains('on part de cinq')), isTrue);
       expectCalm(h.env.speech.spoken);
     });
 
@@ -252,7 +255,9 @@ void main() {
     testWidgets('wrong total is explained calmly', (tester) async {
       final h = SceneHarness(await TestEnv.create());
       await h.pump(tester, (c) => DoublesScene(controller: c, random: seeded()));
-      await tester.tap(choice(3).evaluate().isNotEmpty ? choice(3) : anyChoice.first);
+      // First round is 1 + 1: pick any choice that is not 2 (choices are random).
+      final wrong = tester.widgetList<ChoiceButton>(anyChoice).map((w) => w.value).firstWhere((v) => v != 2);
+      await tester.tap(choice(wrong));
       await tester.pump();
       expectCalm(h.env.speech.spoken);
       expect(find.byKey(const ValueKey('next')), findsNothing);
@@ -269,7 +274,7 @@ void main() {
       expect(find.byKey(const ValueKey('next')), findsOneWidget);
       expect(h.env.speech.spoken.last, contains('neuf et un font dix'));
       expect(find.text('9 et 1 font 10'), findsOneWidget);
-      expect(find.text('9 + 1 = 10'), findsNothing);
+      expect(equation('9 + 1 = 10'), findsOneWidget);
     });
 
     testWidgets('hint shows numbers in empty cells; a second hint fills them', (tester) async {
@@ -332,8 +337,8 @@ void main() {
       expect(bar.partA, plan.first);
       await playRounds(tester, [for (final k in plan) 10 - k]);
       expect(h.finished, isFalse);
-      expect(find.text('1 + 9'), findsOneWidget);
-      expect(find.text('9 + 1'), findsOneWidget);
+      expect(equation('1 + 9'), findsOneWidget);
+      expect(equation('9 + 1'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('done')));
       expect(h.finished, isTrue);
       expectCalm(h.env.speech.spoken);

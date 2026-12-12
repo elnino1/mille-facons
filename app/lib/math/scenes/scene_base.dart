@@ -7,9 +7,9 @@ import 'package:provider/provider.dart';
 import '../../shared/praise.dart';
 import '../../shared/settings.dart';
 import '../../shared/speech_service.dart';
-import '../../shared/ui/app_theme.dart';
 import '../../shared/ui/widgets.dart';
 import '../answer_choices.dart';
+import 'scene_layout.dart';
 
 /// Bridge between a running scene and the scene player (top bar, bottom bar).
 class SceneController extends ChangeNotifier {
@@ -91,6 +91,8 @@ class QuizRound {
     required this.prompt,
     required this.spokenPrompt,
     required this.visual,
+    this.question,
+    this.questionHeight = 72,
     required this.explanation,
     required this.hintSpeech,
     required this.strategy,
@@ -108,6 +110,11 @@ class QuizRound {
   /// Spoken instruction (also replayed by the repeat button).
   final String spokenPrompt;
   final Widget Function(BuildContext context, QuizPhase phase) visual;
+
+  /// The math sentence of the round (an `Equation`), shown under the visual
+  /// or, in two columns, above the answers. May return null.
+  final Widget? Function(BuildContext context, QuizPhase phase)? question;
+  final double questionHeight;
 
   /// Spoken after a different answer (no judgement, just the picture).
   final String explanation;
@@ -214,80 +221,24 @@ class _QuizSceneState extends State<QuizScene> with SceneHelpers {
   Widget build(BuildContext context) {
     if (_showFinal) return widget.finalPage!(context, widget.controller.finish);
     final round = _round;
-    return Column(
-      children: [
-        _ProgressDots(total: widget.rounds.length, current: _index),
-        Expanded(
-          child: Center(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: KeyedSubtree(
-                key: ValueKey('round$_index'),
-                child: round.visual(context, _phase),
-              ),
-            ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 20,
-            runSpacing: 12,
-            children: [
-              for (final c in round.choices)
-                ChoiceButton(
-                  value: c,
-                  state: _tried.contains(c)
-                      ? ChoiceState.dimmed
-                      : (_phase == QuizPhase.solved && c == round.answer ? ChoiceState.correct : ChoiceState.normal),
-                  onTap: () => _onChoice(c),
-                ),
-            ],
-          ),
-        ),
-        SizedBox(
-          height: 88,
-          child: _canGoNext
-              ? Center(
-                  child: BigButton(
-                    key: const ValueKey('next'),
-                    onPressed: _next,
-                    icon: Icons.arrow_forward,
-                    semanticLabel: 'Suite',
-                  ),
-                )
-              : null,
-        ),
-      ],
-    );
-  }
-}
-
-class _ProgressDots extends StatelessWidget {
-  const _ProgressDots({required this.total, required this.current});
-  final int total;
-  final int current;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+    final q = round.question?.call(context, _phase);
+    return SceneLayout(
+      progress: ProgressDots(total: widget.rounds.length, current: _index),
+      visual: KeyedSubtree(key: ValueKey('round$_index'), child: round.visual(context, _phase)),
+      question: q == null ? null : SizedBox(height: round.questionHeight, child: Center(child: q)),
+      controls: ChoiceRow(
         children: [
-          for (var i = 0; i < total; i++)
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 5),
-              width: 14,
-              height: 14,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: i <= current ? AppColors.accent : AppColors.line,
-              ),
+          for (final c in round.choices)
+            ChoiceButton(
+              value: c,
+              state: _tried.contains(c)
+                  ? ChoiceState.dimmed
+                  : (_phase == QuizPhase.solved && c == round.answer ? ChoiceState.correct : ChoiceState.normal),
+              onTap: () => _onChoice(c),
             ),
         ],
       ),
+      action: NextSlot(onPressed: _canGoNext ? _next : null),
     );
   }
 }

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../math/texts_fr.dart';
 import '../settings.dart';
 import 'app_theme.dart';
 
@@ -126,10 +127,10 @@ class DontKnowButton extends StatelessWidget {
     return BigButton(
       onPressed: onPressed,
       icon: Icons.help_outline,
-      label: 'Je ne sais pas',
+      label: Fr.dontKnow,
       color: AppColors.warmSoft,
       foreground: AppColors.ink,
-      semanticLabel: 'Je ne sais pas',
+      semanticLabel: Fr.dontKnow,
     );
   }
 }

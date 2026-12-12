@@ -5,9 +5,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../shared/praise.dart';
 import '../../shared/ui/app_theme.dart';
+import '../../shared/ui/equation.dart';
 import '../../shared/ui/widgets.dart';
 import '../decomposition.dart';
 import '../number_words.dart';
+import '../texts_fr.dart';
 import '../representations/dice_pattern.dart';
 import '../representations/ten_frame.dart';
 import 'scene_base.dart';
@@ -42,11 +44,16 @@ class ISeeScene extends StatelessWidget {
             answer: v,
             min: v > 10 ? 11 : 1,
             max: v > 10 ? 20 : 10,
-            prompt: 'Combien y en a-t-il ?',
-            spokenPrompt: 'Regarde bien. Combien y en a-t-il ?',
+            prompt: Fr.seeCaption,
+            spokenPrompt: Fr.seeSpoken,
             visual: (context, phase) => _SeeVisual(value: v, phase: phase),
-            explanation: 'Ici, il y a ${decompositionSpoken(v)}.',
-            hintSpeech: 'Il y a ${decompositionSpoken(v)}.',
+            question: (context, phase) {
+              if (phase == QuizPhase.asking) return null;
+              final (a, b) = decompose(v);
+              return Equation(b == 0 ? [v] : [v, '=', a, 'et', b], key: const ValueKey('equation'));
+            },
+            explanation: Fr.seeExplanation(v),
+            hintSpeech: Fr.seeHint(v),
             strategy: PraiseStrategy.seen,
             praiseArgs: {'n': spokenNumber(v)},
             solvedExtra: '${decompositionSpoken(v)}.',
@@ -94,7 +101,7 @@ class _SeeVisualState extends State<_SeeVisual> {
     final explained = widget.phase != QuizPhase.asking;
     final revealed = explained || _visible;
     final v = widget.value;
-    final (a, b) = decompose(v);
+    final (a, _) = decompose(v);
     final teen = v > 10;
     final w = teen ? 260.0 : (v > 6 ? 150 * 2 + 18.0 : 150.0);
     final h = teen ? DoubleTenFrame.heightFor(260) : 150.0;
@@ -117,22 +124,22 @@ class _SeeVisualState extends State<_SeeVisual> {
                 height: h,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: AppColors.accentSoft,
+                  color: AppColors.questionSoft,
                   borderRadius: BorderRadius.circular(27),
                 ),
-                child: const Text('?', style: TextStyle(fontSize: 72, color: AppColors.accent)),
+                child: const Text('?',
+                    style: TextStyle(fontSize: 72, fontWeight: FontWeight.w800, color: AppColors.question)),
               ),
         const SizedBox(height: 16),
         SizedBox(
           height: 72,
           child: explained
-              ? Text(b == 0 ? '$v' : '$v = $a et $b',
-                  style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w600, color: AppColors.ink))
+              ? null
               : BigButton(
                   key: const ValueKey('replay'),
                   onPressed: _show,
                   icon: Icons.visibility_outlined,
-                  label: 'Revoir',
+                  label: Fr.seeAgain,
                   color: AppColors.accentSoft,
                   foreground: AppColors.ink,
                 ),

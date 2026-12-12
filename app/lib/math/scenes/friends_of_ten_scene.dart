@@ -4,11 +4,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../shared/praise.dart';
 import '../../shared/ui/app_theme.dart';
+import '../../shared/ui/equation.dart';
 import '../../shared/ui/widgets.dart';
 import '../number_words.dart';
+import '../texts_fr.dart';
 import '../representations/part_whole_bar.dart';
 import '../representations/ten_frame.dart';
 import 'scene_base.dart';
+import 'scene_layout.dart';
 
 /// Part-whole bar of 10 split k / (10 - k); the child picks the missing part.
 /// At the end all pairs 1+9 ... 9+1 are shown.
@@ -31,17 +34,18 @@ class FriendsOfTenScene extends StatelessWidget {
             answer: 10 - k,
             min: 1,
             max: 9,
-            prompt: '$k et ? font 10',
-            spokenPrompt: '${spokenNumber(k)} et combien font dix ?',
+            prompt: Fr.friendsCaption,
+            spokenPrompt: Fr.friendsSpoken,
             visual: (context, phase) => _BarVisual(k: k, phase: phase),
-            explanation:
-                'Dix, c\'est ${spokenNumber(k)} et ${spokenNumber(10 - k)}. Les cases orange complètent le cadre.',
-            hintSpeech:
-                'Regarde le cadre : ${spokenNumber(k)} cases sont pleines. Il en manque ${spokenNumber(10 - k)}. '
-                '${spokenNumber(k)} et ${spokenNumber(10 - k)} font dix.',
+            question: (context, phase) => Equation(
+              [k, '+', (phase == QuizPhase.hint || phase == QuizPhase.solved) ? 10 - k : null, '=', 10],
+              key: const ValueKey('equation'),
+            ),
+            explanation: Fr.friendsExplanation(k),
+            hintSpeech: Fr.friendsHint(k),
             strategy: PraiseStrategy.complement,
             praiseArgs: {'a': spokenNumber(k), 'b': spokenNumber(10 - k)},
-            solvedExtra: '${spokenNumber(k)} et ${spokenNumber(10 - k)} font dix.',
+            solvedExtra: Fr.friendsSolved(k),
           ),
       ],
       finalPage: (context, finish) => _AllPairs(controller: controller, onDone: finish),
@@ -93,63 +97,52 @@ class _AllPairsState extends State<_AllPairs> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final pairs = [for (var a = 1; a <= 9; a++) '${spokenNumber(a)} et ${spokenNumber(10 - a)}'];
-      widget.controller.say('Voici tous les amis de dix. ${pairs.join(', ')}. Ensemble, ils font toujours dix.');
+      widget.controller.say(Fr.friendsAllSpoken(), caption: Fr.friendsAllCaption);
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Expanded(
-          child: Center(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Column(
+    return SceneLayout(
+      visual: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var a = 1; a <= 9; a++)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  for (var a = 1; a <= 9; a++)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 5),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox(
-                            width: 150,
-                            child: Text('$a + ${10 - a}',
-                                style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w600, color: AppColors.ink)),
-                          ),
-                          SizedBox(
-                            width: 360,
-                            child: Row(
-                              children: [
-                                Expanded(flex: a, child: _seg(AppColors.unit.withValues(alpha: 0.8))),
-                                const SizedBox(width: 6),
-                                Expanded(flex: 10 - a, child: _seg(AppColors.warm)),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
+                  SizedBox(
+                    width: 190,
+                    child: Align(alignment: Alignment.centerLeft, child: Equation([a, '+', 10 - a], size: 32)),
+                  ),
+                  SizedBox(
+                    width: 360,
+                    child: Row(
+                      children: [
+                        Expanded(flex: a, child: _seg(AppColors.unit.withValues(alpha: 0.8))),
+                        const SizedBox(width: 6),
+                        Expanded(flex: 10 - a, child: _seg(AppColors.warm)),
+                      ],
                     ),
+                  ),
                 ],
               ),
             ),
-          ),
+        ],
+      ),
+      action: Padding(
+        padding: const EdgeInsets.all(16),
+        child: BigButton(
+          key: const ValueKey('done'),
+          onPressed: widget.onDone,
+          icon: Icons.check,
+          color: AppColors.unit,
+          semanticLabel: Fr.done,
+          minSize: 88,
         ),
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: BigButton(
-            key: const ValueKey('done'),
-            onPressed: widget.onDone,
-            icon: Icons.check,
-            color: AppColors.unit,
-            semanticLabel: 'Terminé',
-            minSize: 88,
-          ),
-        ),
-      ],
+      ),
     );
   }
 

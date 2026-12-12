@@ -14,6 +14,7 @@ import 'package:mille_facons/screens/scene_player_screen.dart';
 import 'package:mille_facons/shared/monster.dart';
 import 'package:mille_facons/shared/monster_goal.dart';
 import 'package:mille_facons/shared/monster_painter.dart';
+import 'package:mille_facons/shared/ui/equation.dart';
 import 'package:mille_facons/shared/ui/widgets.dart';
 
 import 'helpers.dart';
@@ -39,10 +40,10 @@ void main() {
       await tester.pump();
       expect(find.text('Voir les quantités · Je vois'), findsOneWidget);
       expect(find.byKey(const ValueKey('caption')), findsOneWidget);
-      expect(find.text('Combien y en a-t-il ?'), findsOneWidget);
+      expect(find.text('Choisis combien il y a de ronds verts.'), findsOneWidget);
       // Changes when the instruction changes.
       final ctrlText = env.speech.spoken.first;
-      expect(ctrlText, contains('Combien'));
+      expect(ctrlText, contains('ronds verts'));
     });
 
     testWidgets('fill frame caption recalls the starting count', (tester) async {
@@ -54,7 +55,7 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(find.text('Compléments à 10 · Remplis le cadre'), findsOneWidget);
-      expect(find.textContaining('Il y a déjà 9 ronds verts'), findsOneWidget);
+      expect(find.text('Touche les cases vides pour arriver à 10.'), findsOneWidget);
     });
 
     testWidgets('count on: caption switches from counting to the question', (tester) async {
@@ -65,10 +66,10 @@ void main() {
       await tester.pumpWidget(env.wrap(ScenePlayerScreen(topic: topic, scene: scene)));
       await tester.pump();
       await tester.pump();
-      expect(find.textContaining('on compte à partir de 5'), findsOneWidget);
+      expect(find.text('Touche chaque jeton. On part de 5.'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('counter0')));
       await tester.pump();
-      expect(find.text('Combien y en a-t-il en tout ?'), findsOneWidget);
+      expect(find.text('Choisis le nombre de jetons en tout.'), findsOneWidget);
     });
   });
 
@@ -137,15 +138,13 @@ void main() {
       await tester.pump();
       final k = plan[1];
       expect(h.env.speech.spoken.any((s) => s.contains('Il y a déjà')), isTrue);
-      String t(String key) => tester.widget<Text>(find.descendant(of: find.byKey(ValueKey(key)), matching: find.byType(Text))).data!;
-      expect(t('chip-start'), '$k');
-      expect(t('chip-added'), '0');
+      Equation running() => tester.widget<Equation>(find.byKey(const ValueKey('running')));
+      expect(running().plain, '$k + 0 = $k');
       expect(find.text('il en manque ${10 - k}'), findsOneWidget);
       frame = tester.widget<TenFrame>(find.byType(TenFrame));
       frame.onCellTap!(k);
       await tester.pump();
-      expect(t('chip-added'), '1');
-      expect(tester.widget<Text>(find.byKey(const ValueKey('chip-total'))).data, '${k + 1}');
+      expect(running().plain, '$k + 1 = ${k + 1}');
       expect(find.text('il en manque ${10 - k - 1}'), findsOneWidget);
       for (var i = k + 1; i < 10; i++) {
         tester.widget<TenFrame>(find.byType(TenFrame)).onCellTap!(i);
@@ -198,7 +197,7 @@ void main() {
       expect(find.byKey(const ValueKey('cover')), findsOneWidget);
       h.controller.onDontKnow!();
       await tester.pump();
-      expect(find.text('$teen = 10 et ${teen - 10}'), findsOneWidget);
+      expect(equation('$teen = 10 et ${teen - 10}'), findsOneWidget);
       expect(h.env.speech.spoken.last, contains('dix et'));
       await unmount(tester);
     });
@@ -229,7 +228,7 @@ void main() {
       await tester.pumpWidget(env.wrap(const HomeScreen()));
       await tester.pump();
       expect(totalMonsters, 6);
-      expect(find.text('1 / 6'), findsOneWidget);
+      expect(find.text('Monstres retrouvés : 1 / 6'), findsOneWidget);
       expect(tester.widget<MonsterView>(find.byKey(const ValueKey('goal-rond'))).silhouette, isFalse);
       expect(tester.widget<MonsterView>(find.byKey(const ValueKey('goal-montagne'))).silhouette, isTrue);
       expect(tester.widget<MonsterView>(find.byKey(const ValueKey('goal-dragon'))).silhouette, isTrue);
@@ -239,7 +238,7 @@ void main() {
       expect(find.text('?'), findsNWidgets(3));
       await tester.tap(find.byKey(const ValueKey('goal')));
       await tester.pump();
-      expect(env.speech.spoken.last, 'Tu as trouvé 1 monstre sur 6.');
+      expect(env.speech.spoken.last, 'Tu as retrouvé 1 monstre sur 6.');
     });
 
     testWidgets('goal count grows with unlocked families', (tester) async {
@@ -253,7 +252,7 @@ void main() {
       useTabletSurface(tester);
       await tester.pumpWidget(env.wrap(const HomeScreen()));
       await tester.pump();
-      expect(find.text('2 / 6'), findsOneWidget);
+      expect(find.text('Monstres retrouvés : 2 / 6'), findsOneWidget);
       expect(tester.widget<MonsterView>(find.byKey(const ValueKey('goal-montagne'))).silhouette, isFalse);
     });
 
@@ -276,21 +275,30 @@ void main() {
       expect(find.descendant(of: button, matching: find.byIcon(Icons.star_outline_rounded)), findsNothing);
     });
 
-    testWidgets('first launch: spoken intro, then home; never shown again', (tester) async {
+    testWidgets('first launch: story in 3 pages ending on the goal, then home; never shown again', (tester) async {
       final env = await TestEnv.create();
+      await env.settings.update(env.settings.value.copyWith(name: 'Sam'));
       useTabletSurface(tester);
       await tester.pumpWidget(MilleFaconsApp(settings: env.settings, rewards: env.rewards, speech: env.speech));
       await tester.pump();
       await tester.pump();
       expect(find.byKey(const ValueKey('intro-caption')), findsOneWidget);
       expect(find.byKey(const ValueKey('monster')), findsNothing);
-      expect(env.speech.spoken.last, contains('collectionner des monstres'));
+      // 1. The round monster greets the child by first name.
+      expect(find.text('Bonjour Sam !'), findsOneWidget);
+      expect(env.speech.spoken.last, startsWith('Bonjour Sam !'));
+      expect(env.speech.spoken.last, contains('monstre rond'));
       await tester.tap(find.byKey(const ValueKey('intro-next')));
       await tester.pump();
-      expect(env.speech.spoken.last, contains('nouveau monstre'));
+      // 2. Each topic is a land where a monster hides.
+      expect(env.speech.spoken.last, contains('pays'));
+      expect(env.speech.spoken.last, contains('cache'));
       await tester.tap(find.byKey(const ValueKey('intro-next')));
       await tester.pump();
-      expect(env.speech.spoken.last, contains('accessoire'));
+      // 3. The goal: find them all.
+      expect(find.text('6 monstres à retrouver'), findsOneWidget);
+      expect(env.speech.spoken.last, contains('retrouver les six monstres'));
+      expect(find.byType(MonsterView), findsNWidgets(totalMonsters));
       await tester.tap(find.byKey(const ValueKey('intro-next')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('monster')), findsOneWidget);
@@ -301,6 +309,39 @@ void main() {
       await tester.pump();
       expect(find.byKey(const ValueKey('intro-caption')), findsNothing);
       expect(find.byKey(const ValueKey('monster')), findsOneWidget);
+    });
+
+    testWidgets('intro greeting works without a first name', (tester) async {
+      final env = await TestEnv.create();
+      useTabletSurface(tester);
+      await tester.pumpWidget(MilleFaconsApp(settings: env.settings, rewards: env.rewards, speech: env.speech));
+      await tester.pump();
+      expect(find.text('Bonjour !'), findsOneWidget);
+    });
+
+    testWidgets('intro goal pops in the silhouettes, instantly with reduced motion', (tester) async {
+      Future<double> scaleAfter(bool reduced, Duration wait) async {
+        final env = await TestEnv.create();
+        await env.settings.update(env.settings.value.copyWith(reducedMotion: reduced));
+        useTabletSurface(tester);
+        await tester.pumpWidget(MilleFaconsApp(settings: env.settings, rewards: env.rewards, speech: env.speech));
+        await tester.pump();
+        await tester.tap(find.byKey(const ValueKey('intro-next')));
+        await tester.pump();
+        await tester.tap(find.byKey(const ValueKey('intro-next')));
+        await tester.pump();
+        await tester.pump(wait);
+        final scale = tester.widget<ScaleTransition>(
+            find.ancestor(of: find.byKey(const ValueKey('goal-future-2')), matching: find.byType(ScaleTransition)).first);
+        final v = scale.scale.value;
+        await tester.pumpWidget(const SizedBox());
+        return v;
+      }
+
+      // Animated: the last silhouette has not appeared yet right at the start...
+      expect(await scaleAfter(false, const Duration(milliseconds: 10)), lessThan(0.5));
+      // ...and with reduced motion everything is there at once.
+      expect(await scaleAfter(true, const Duration(milliseconds: 10)), 1.0);
     });
 
     testWidgets('the intro can be skipped', (tester) async {
@@ -337,12 +378,12 @@ void main() {
     await longPress(tester, find.byKey(const ValueKey('settings-gate')));
     final slider = tester.widget<Slider>(find.byKey(const ValueKey('rate-slider')));
     expect(slider.divisions, 4);
-    expect(slider.value, 1.0);
+    expect(slider.value, 1.2);
     expect(find.text('plus lent'), findsOneWidget);
     expect(find.text('plus rapide'), findsOneWidget);
-    slider.onChanged!(1.2);
+    slider.onChanged!(1.4);
     await tester.pump();
-    expect(env.settings.value.speechSpeed, 1.2);
+    expect(env.settings.value.speechSpeed, 1.4);
   });
 }
 

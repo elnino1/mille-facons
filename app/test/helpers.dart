@@ -6,6 +6,7 @@ import 'package:mille_facons/math/scenes/scene_base.dart';
 import 'package:mille_facons/shared/rewards.dart';
 import 'package:mille_facons/shared/settings.dart';
 import 'package:mille_facons/shared/speech_service.dart';
+import 'package:mille_facons/shared/ui/equation.dart';
 import 'package:mille_facons/shared/ui/widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -17,7 +18,8 @@ class FakeSpeechService implements SpeechService {
   /// Same order as [spoken]: whether each utterance interrupted the previous ones.
   final List<bool> interrupts = [];
   int stops = 0;
-  VoiceGender? gender;
+  VoiceChoice? voice;
+  List<VoiceOption> voices = const [];
   double? speed;
 
   @override
@@ -30,10 +32,13 @@ class FakeSpeechService implements SpeechService {
   Future<void> stop() async => stops++;
 
   @override
-  Future<void> configure({required VoiceGender gender, required double speed}) async {
-    this.gender = gender;
+  Future<void> configure({VoiceChoice? voice, required double speed}) async {
+    this.voice = voice;
     this.speed = speed;
   }
+
+  @override
+  Future<List<VoiceOption>> availableVoices() async => voices;
 }
 
 class TestEnv {
@@ -93,3 +98,7 @@ Future<void> unmount(WidgetTester tester) async {
 }
 
 Random seeded([int seed = 1]) => Random(seed);
+
+/// An [Equation] whose plain text is [plain], e.g. `5 + ? = 10`.
+Finder equation(String plain) =>
+    find.byWidgetPredicate((w) => w is Equation && w.plain == plain, description: 'equation "$plain"');

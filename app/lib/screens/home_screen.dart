@@ -9,6 +9,8 @@ import '../shared/rewards.dart';
 import '../shared/settings.dart';
 import '../shared/speech_service.dart';
 import '../shared/ui/app_theme.dart';
+import '../shared/ui/monster_lineup.dart';
+import '../shared/ui/responsive.dart';
 import '../shared/ui/widgets.dart';
 import 'collection_screen.dart';
 import 'monster_editor_screen.dart';
@@ -30,8 +32,10 @@ class HomeScreen extends StatelessWidget {
         child: Stack(
           children: [
             LayoutBuilder(builder: (context, box) {
-              final wide = box.maxWidth >= 640;
-              final monsterSize = (box.maxHeight * 0.3).clamp(120.0, 220.0);
+              final twoColumns = useTwoColumns(context);
+              final monsterSize = twoColumns
+                  ? (box.maxHeight * 0.38).clamp(160.0, 280.0)
+                  : (box.maxHeight * 0.3).clamp(120.0, 220.0);
               final tiles = [
                 for (final t in topics)
                   _TopicTile(
@@ -40,7 +44,70 @@ class HomeScreen extends StatelessWidget {
                     onTap: () => _push(context, TopicScreen(topic: t)),
                   ),
               ];
+              // Monster, goal and collection button.
+              final hero = [
+                GestureDetector(
+                  key: const ValueKey('monster'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _push(context, const MonsterEditorScreen()),
+                  child: MonsterView(config: rewards.monster, size: monsterSize),
+                ),
+                if (settings.rewardsEnabled) ...[
+                  const SizedBox(height: 8),
+                  _GoalRow(found: rewards.progress.unlockedFamilies, base: rewards.monster),
+                ],
+              ];
+              final collection = settings.rewardsEnabled
+                  ? BigButton(
+                      key: const ValueKey('collection'),
+                      onPressed: () => _push(context, const CollectionScreen()),
+                      color: AppColors.warmSoft,
+                      foreground: AppColors.ink,
+                      semanticLabel: 'Ma collection',
+                      minSize: 80,
+                      child: MonsterView(config: rewards.monster, size: 56),
+                    )
+                  : null;
+              if (twoColumns) {
+                // Left: monster + goal. Right: the topics, one under the other.
+                return Padding(
+                  key: const ValueKey('home-two-columns'),
+                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Center(
+                          child: SingleChildScrollView(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [...hero, if (collection != null) ...[const SizedBox(height: 24), collection]],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 32),
+                      Expanded(
+                        child: Center(
+                          child: SingleChildScrollView(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                for (var i = 0; i < tiles.length; i++) ...[
+                                  if (i > 0) const SizedBox(height: 20),
+                                  tiles[i],
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }
+              final wide = box.maxWidth >= 640;
               return SingleChildScrollView(
+                key: const ValueKey('home-stacked'),
                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
                 child: ConstrainedBox(
                   constraints: BoxConstraints(minHeight: box.maxHeight - 32),
@@ -50,19 +117,7 @@ class HomeScreen extends StatelessWidget {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          GestureDetector(
-                            key: const ValueKey('monster'),
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () => _push(context, const MonsterEditorScreen()),
-                            child: MonsterView(config: rewards.monster, size: monsterSize),
-                          ),
-                          if (settings.rewardsEnabled) ...[
-                            const SizedBox(height: 8),
-                            _GoalRow(
-                              found: rewards.progress.unlockedFamilies,
-                              base: rewards.monster,
-                            ),
-                          ],
+                          ...hero,
                           const SizedBox(height: 16),
                           if (wide)
                             IntrinsicHeight(
@@ -85,17 +140,7 @@ class HomeScreen extends StatelessWidget {
                                 ],
                               ],
                             ),
-                          const SizedBox(height: 24),
-                          if (settings.rewardsEnabled)
-                            BigButton(
-                              key: const ValueKey('collection'),
-                              onPressed: () => _push(context, const CollectionScreen()),
-                              color: AppColors.warmSoft,
-                              foreground: AppColors.ink,
-                              semanticLabel: 'Ma collection',
-                              minSize: 80,
-                              child: MonsterView(config: rewards.monster, size: 56),
-                            ),
+                          if (collection != null) ...[const SizedBox(height: 24), collection],
                         ],
                       ),
                     ),
@@ -174,8 +219,8 @@ class _TopicTile extends StatelessWidget {
   }
 }
 
-/// The goal made explicit: found monsters in color, the others as grey
-/// silhouettes (the future families with a "?"), and a "1 / 6" count.
+/// The goal made explicit: "Monstres retrouvés : 1 / 6", the found monsters
+/// in color and the others as grey silhouettes.
 class _GoalRow extends StatelessWidget {
   const _GoalRow({required this.found, required this.base});
   final Set<MonsterFamily> found;
@@ -193,36 +238,12 @@ class _GoalRow extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 6,
-              children: [
-                for (final f in MonsterFamily.values)
-                  MonsterView(
-                    key: ValueKey('goal-${f.name}'),
-                    config: base.copyWith(family: f, clearAccessory: true),
-                    size: 48,
-                    silhouette: !found.contains(f),
-                  ),
-                for (var i = 0; i < futureMonsterLabels.length; i++)
-                  SizedBox(
-                    key: ValueKey('goal-future-$i'),
-                    width: 48,
-                    height: 48,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        MonsterView(config: const MonsterConfig(), size: 48, silhouette: true),
-                        const Text('?', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.inkSoft)),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(goalCount(count),
+            MonsterLineup(found: found, base: base, size: 52),
+            const SizedBox(height: 6),
+            Text(goalLabel(count),
                 key: const ValueKey('goal-count'),
-                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: AppColors.inkSoft)),
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.inkSoft)),
           ],
         ),
       ),

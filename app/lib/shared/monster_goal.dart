@@ -1,3 +1,4 @@
+import '../math/texts_fr.dart';
 import 'monster.dart';
 
 /// Monster families planned but not yet unlockable. They only appear as "?"
@@ -7,9 +8,8 @@ const futureMonsterLabels = ['Aquatique', 'Volant', 'Zombie'];
 /// Monsters to collect: the drawable families plus the future ones.
 int get totalMonsters => MonsterFamily.values.length + futureMonsterLabels.length;
 
-/// "1 / 6"
-String goalCount(int found) => '$found / $totalMonsters';
+/// Written goal: "Monstres retrouvés : 1 / 6".
+String goalLabel(int found) => Fr.monstersFoundLabel(found, totalMonsters);
 
-/// Spoken goal: "Tu as trouvé 1 monstre sur 6."
-String goalSpoken(int found) =>
-    'Tu as trouvé $found monstre${found > 1 ? 's' : ''} sur $totalMonsters.';
+/// Spoken goal: "Tu as retrouvé 1 monstre sur 6."
+String goalSpoken(int found) => Fr.monstersFoundSpoken(found, totalMonsters);

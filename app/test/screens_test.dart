@@ -51,6 +51,10 @@ void main() {
 
   testWidgets('settings are edited and persisted', (tester) async {
     final env = await TestEnv.create();
+    env.speech.voices = frenchVoices([
+      {'name': 'Thomas', 'locale': 'fr-FR'},
+      {'name': 'Amélie', 'locale': 'fr-CA'},
+    ]);
     await pumpHome(tester, env);
     final gate = tester.getCenter(find.byKey(const ValueKey('settings-gate')));
     final g = await tester.startGesture(gate);
@@ -59,18 +63,19 @@ void main() {
     await g.up();
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('name-field')), 'Sam');
-    await tester.tap(find.byKey(const ValueKey('voice-male')));
+    await tester.tap(find.byKey(const ValueKey('voice-Thomas')));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('rewards-switch')));
     await tester.tap(find.byKey(const ValueKey('motion-switch')));
     await tester.pump();
     final v = env.settings.value;
     expect(v.name, 'Sam');
-    expect(v.voice, VoiceGender.male);
+    expect(v.voice, const VoiceChoice(name: 'Thomas', locale: 'fr-FR'));
     expect(v.rewardsEnabled, isFalse);
     expect(v.reducedMotion, isTrue);
     expect(SettingsStore(env.prefs).value, v);
-    expect(env.speech.spoken.last, contains('Sam'));
+    expect(env.speech.spoken.last, voicePreviewSentence);
+    expect(env.speech.voice, const VoiceChoice(name: 'Thomas', locale: 'fr-FR'));
   });
 
   testWidgets('topic -> scene -> finish gives an accessory, then the unlock screen', (tester) async {

@@ -3,8 +3,9 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../../shared/praise.dart';
-import '../../shared/ui/app_theme.dart';
+import '../../shared/ui/equation.dart';
 import '../number_words.dart';
+import '../texts_fr.dart';
 import '../representations/hands_view.dart';
 import 'scene_base.dart';
 
@@ -32,17 +33,17 @@ class TwoHandsScene extends StatelessWidget {
             answer: 10 - k,
             min: 1,
             max: 9,
-            prompt: 'Combien de doigts baissés ?',
-            spokenPrompt: 'Il y a ${spokenNumber(k)} doigts levés. Combien de doigts sont baissés ?',
+            prompt: Fr.handsCaption,
+            spokenPrompt: Fr.handsSpoken(k),
             visual: (context, phase) => _HandsVisual(k: k, phase: phase),
-            explanation:
-                'Il y a ${spokenNumber(k)} doigts levés. Les doigts baissés sont repliés, en bleu : il y en a ${spokenNumber(10 - k)}.',
-            hintSpeech:
-                'Regarde les doigts repliés, en bleu : ce sont les doigts baissés. Il y en a ${spokenNumber(10 - k)}. '
-                '${spokenNumber(k)} et ${spokenNumber(10 - k)} font dix.',
+            question: (context, phase) => (phase == QuizPhase.hint || phase == QuizPhase.solved)
+                ? Equation([k, '+', 10 - k, '=', 10], key: const ValueKey('equation'))
+                : null,
+            explanation: Fr.handsExplanation(k),
+            hintSpeech: Fr.handsHint(k),
             strategy: PraiseStrategy.complement,
             praiseArgs: {'a': spokenNumber(k), 'b': spokenNumber(10 - k)},
-            solvedExtra: '${spokenNumber(k)} et ${spokenNumber(10 - k)} font dix.',
+            solvedExtra: Fr.friendsSolved(k),
           ),
       ],
     );
@@ -57,19 +58,6 @@ class _HandsVisual extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final show = phase != QuizPhase.asking;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        HandsView.value(k, width: 460, highlightDown: show),
-        const SizedBox(height: 16),
-        SizedBox(
-          height: 60,
-          child: (phase == QuizPhase.hint || phase == QuizPhase.solved)
-              ? Text('$k + ${10 - k} = 10',
-                  style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w600, color: AppColors.ink))
-              : null,
-        ),
-      ],
-    );
+    return HandsView.value(k, width: 460, highlightDown: show);
   }
 }
