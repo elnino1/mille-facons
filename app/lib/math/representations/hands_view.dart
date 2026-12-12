@@ -4,8 +4,9 @@ import '../../shared/ui/app_theme.dart';
 
 /// Two hands, palms toward the viewer, thumbs toward the middle. Each hand has
 /// 5 fingers counted thumb first. [leftUp] / [rightUp] are the numbers of
-/// raised fingers (0..5); the others are drawn folded onto the palm (short,
-/// darker stubs). With [highlightDown] the folded fingers are blue.
+/// raised fingers (0..5); the others are folded: only their knuckles show on
+/// the top edge of the palm. With [highlightDown] the knuckles of the folded
+/// fingers are blue.
 class HandsView extends StatelessWidget {
   const HandsView({
     super.key,
@@ -45,79 +46,124 @@ class HandsView extends StatelessWidget {
   }
 }
 
-/// Draws two stylized hands (see [HandsView]). Public so a test can render it.
+/// Draws two natural-looking hands (see [HandsView]). Each hand is ONE
+/// silhouette (union of the palm, the raised fingers and the knuckle bumps), so
+/// fingers flow into the palm with no inner outline. Public so a test can
+/// render it.
 class HandsPainter extends CustomPainter {
   HandsPainter(this.left, this.right, this.highlightDown);
   final int left;
   final int right;
   final bool highlightDown;
 
-  // One hand is drawn in a 116 x 130 box, thumb on the left (palm facing us).
-  static const _handW = 116.0;
-  static const _handH = 130.0;
-  static const _gap = 12.0;
+  // One hand is drawn in a 128 x 156 box, thumb on the left (palm facing us).
+  static const _handW = 128.0;
+  static const _handH = 156.0;
+  static const _gap = 10.0;
   static const _totalW = _handW * 2 + _gap;
   static const aspect = _handH / _totalW;
 
-  static const _palm = Rect.fromLTWH(38, 62, 72, 60);
-  static const _fingerW = 16.0;
-  static const _fingerX = [47.0, 64.0, 81.0, 98.0]; // index, middle, ring, pinky
-  static const _fingerLen = [52.0, 60.0, 53.0, 40.0];
-  static const _outline = Color(0xFFC49A76);
-  static const _foldedFill = AppColors.skinDown;
+  // Index, middle, ring, pinky: base x, base y, spread angle (radians, + = to
+  // the right), length, width.
+  static const _fingers = [
+    (x: 52.0, angle: -0.13, length: 62.0, width: 17.0),
+    (x: 70.0, angle: -0.03, length: 70.0, width: 17.5),
+    (x: 88.0, angle: 0.08, length: 62.0, width: 17.0),
+    (x: 104.0, angle: 0.2, length: 47.0, width: 15.0),
+  ];
+  static const _fingerBaseY = 86.0;
+  static const _knuckleTop = [72.0, 70.0, 72.0, 77.0];
 
-  Paint get _fill => Paint()..color = AppColors.skin;
-  Paint get _line => Paint()
-    ..color = _outline
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 2.4
-    ..strokeJoin = StrokeJoin.round;
+  static const _outline = Color(0xFFBF946F);
 
-  void _shape(Canvas canvas, RRect r, {Color? fill}) {
-    canvas.drawRRect(r, fill == null ? _fill : (Paint()..color = fill));
-    canvas.drawRRect(r, _line);
+  /// A finger standing on [base], leaning by [angle] (0 = straight up), a bit
+  /// narrower at the tip than at the base.
+  static Path _capsule(Offset base, double angle, double length, double width, {double taper = 0.86}) {
+    final r = width * taper / 2;
+    final p = Path()
+      ..moveTo(-width / 2, 22)
+      ..lineTo(-width / 2, 0)
+      ..lineTo(-r, -length + r)
+      ..arcToPoint(Offset(r, -length + r), radius: Radius.circular(r))
+      ..lineTo(width / 2, 0)
+      ..lineTo(width / 2, 22)
+      ..close();
+    final m = Matrix4.identity()
+      ..translateByDouble(base.dx, base.dy, 0, 1)
+      ..rotateZ(angle);
+    return p.transform(m.storage);
   }
 
-  RRect _capsule(Rect r) => RRect.fromRectAndRadius(r, Radius.circular(r.width / 2));
+  /// The palm: taller than wide, narrowing to the wrist.
+  static Path _palm() => Path()
+    ..moveTo(52, 156)
+    ..cubicTo(41, 140, 36, 118, 39, 98)
+    ..cubicTo(40, 92, 42, 86, 45, 80)
+    ..lineTo(108, 80)
+    ..cubicTo(111, 88, 114, 96, 113, 104)
+    ..cubicTo(115, 126, 110, 142, 98, 156)
+    ..close();
 
-  void _hand(Canvas canvas, int up) {
-    final foldedFill = highlightDown ? AppColors.ten : _foldedFill;
-    // Raised fingers sit behind the palm.
-    for (var i = 1; i <= 4; i++) {
-      if (up <= i) continue;
-      final len = _fingerLen[i - 1];
-      final x = _fingerX[i - 1];
-      _shape(canvas, _capsule(Rect.fromLTWH(x - _fingerW / 2, 78 - len, _fingerW, len + 12)));
+  Path _silhouette(int up) {
+    var shape = _palm();
+    void add(Path p) => shape = Path.combine(PathOperation.union, shape, p);
+    for (var i = 0; i < 4; i++) {
+      final f = _fingers[i];
+      if (up > i + 1) {
+        add(_capsule(Offset(f.x, _fingerBaseY), f.angle, f.length, f.width));
+      } else {
+        // Folded: a knuckle bump on the top edge of the palm.
+        add(Path()
+          ..addRRect(RRect.fromRectAndRadius(
+            Rect.fromLTWH(f.x - f.width / 2, _knuckleTop[i], f.width, 26),
+            Radius.circular(f.width / 2),
+          )));
+      }
     }
+    // Thumb: lower on the side, angled outwards.
     if (up >= 1) {
-      canvas.save();
-      canvas.translate(46, 108);
-      canvas.rotate(-0.85);
-      _shape(canvas, _capsule(const Rect.fromLTWH(-9, -46, 18, 56)));
-      canvas.restore();
+      add(_capsule(const Offset(52, 128), -0.95, 60, 21, taper: 0.9));
+    } else {
+      add(Path()
+        ..addOval(Rect.fromCenter(center: const Offset(44, 116), width: 24, height: 38)));
     }
-    _shape(canvas, RRect.fromRectAndRadius(_palm, const Radius.circular(28)));
-    // Folded fingers: short stubs curled onto the palm, darker, with a crease.
-    for (var i = 1; i <= 4; i++) {
-      if (up > i) continue;
-      final x = _fingerX[i - 1];
-      final r = _capsule(Rect.fromLTWH(x - _fingerW / 2, 66, _fingerW, 26));
-      _shape(canvas, r, fill: foldedFill);
-      canvas.drawArc(
-        Rect.fromCenter(center: Offset(x, 80), width: 9, height: 7),
-        0.2,
-        2.7,
-        false,
-        _line..strokeWidth = 1.8,
-      );
+    return shape;
+  }
+
+  /// Soft patches on the knuckles of the folded fingers (and the folded thumb).
+  List<Path> _foldedPatches(int up) {
+    final patches = <Path>[];
+    for (var i = 0; i < 4; i++) {
+      if (up > i + 1) continue;
+      final f = _fingers[i];
+      patches.add(Path()
+        ..addOval(Rect.fromCenter(center: Offset(f.x, _knuckleTop[i] + 9), width: f.width - 3, height: 15)));
     }
     if (up < 1) {
-      canvas.save();
-      canvas.translate(58, 104);
-      canvas.rotate(0.35);
-      _shape(canvas, _capsule(const Rect.fromLTWH(-17, -9, 34, 18)), fill: foldedFill);
-      canvas.restore();
+      patches.add(Path()..addOval(Rect.fromCenter(center: const Offset(46, 117), width: 16, height: 26)));
     }
+    return patches;
+  }
+
+  void _hand(Canvas canvas, int up) {
+    final shape = _silhouette(up);
+    canvas.drawPath(shape, Paint()..color = AppColors.skin);
+    final patchColor = highlightDown ? AppColors.ten.withValues(alpha: 0.85) : AppColors.skinDown;
+    canvas.save();
+    canvas.clipPath(shape);
+    for (final p in _foldedPatches(up)) {
+      canvas.drawPath(p, Paint()..color = patchColor);
+    }
+    canvas.restore();
+    canvas.drawPath(
+      shape,
+      Paint()
+        ..color = _outline
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.6
+        ..strokeJoin = StrokeJoin.round
+        ..strokeCap = StrokeCap.round,
+    );
   }
 
   @override
