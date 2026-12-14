@@ -4,10 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../shared/ui/app_theme.dart';
 
-/// Two hands side by side, thumbs toward the middle, drawn with the line-art
-/// images of `assets/hands/` (see SOURCE.md there). Each hand shows 0..5 raised
-/// fingers. The hand on the left of the screen is filled first (French
-/// counting: one hand, then the other).
+/// Two hands side by side, thumbs pointing outward (as a child sees their own
+/// hands held up in front of them), drawn with the line-art images of
+/// `assets/hands/` (see SOURCE.md there). Each hand shows 0..5 raised fingers.
+/// The hand on the left of the screen is filled first (French counting: one
+/// hand, then the other).
 ///
 /// No image exists for a closed fist, so a hand with 0 fingers is an empty,
 /// softly dashed slot of the same size.
@@ -79,9 +80,10 @@ class HandsView extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              // Left of the screen: thumb on the right side (toward the middle).
-              _hand(left, thumbOnLeft: false, w: handW, h: handH),
-              _hand(right, thumbOnLeft: true, w: handW, h: handH),
+              // Thumbs point outward: the image whose thumb is on its left goes
+              // on the left of the screen, the other one on the right.
+              _hand(left, thumbOnLeft: true, w: handW, h: handH),
+              _hand(right, thumbOnLeft: false, w: handW, h: handH),
             ],
           ),
         ),

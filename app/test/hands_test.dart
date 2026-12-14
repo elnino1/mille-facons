@@ -59,20 +59,20 @@ void main() {
       expect(find.byKey(const ValueKey('empty-slot')), findsOneWidget);
     });
 
-    testWidgets('thumbs toward the center: right-thumb hand on the left', (tester) async {
+    testWidgets('thumbs point outward: left-thumb image on the left of the screen', (tester) async {
       await pumpHands(tester, const HandsView(leftUp: 2, rightUp: 4));
       final images = tester.widgetList<Image>(find.byType(Image)).toList();
       expect(images.length, 2);
       final names = images.map((i) => (i.image as AssetImage).assetName).toList();
-      expect(names[0], 'assets/hands/hand_right_thumb_2.png');
-      expect(names[1], 'assets/hands/hand_left_thumb_4.png');
+      expect(names[0], 'assets/hands/hand_left_thumb_2.png');
+      expect(names[1], 'assets/hands/hand_right_thumb_4.png');
       expect(tester.getCenter(find.byType(Image).first).dx, lessThan(tester.getCenter(find.byType(Image).last).dx));
     });
 
     testWidgets('ghostMissing adds a faint 5-finger hand behind each hand that is not full', (tester) async {
       await pumpHands(tester, const HandsView(leftUp: 5, rightUp: 3, ghostMissing: true));
       final names = tester.widgetList<Image>(find.byType(Image)).map((i) => (i.image as AssetImage).assetName).toList();
-      expect(names, ['assets/hands/hand_right_thumb_5.png', 'assets/hands/hand_left_thumb_5.png', 'assets/hands/hand_left_thumb_3.png']);
+      expect(names, ['assets/hands/hand_left_thumb_5.png', 'assets/hands/hand_right_thumb_5.png', 'assets/hands/hand_right_thumb_3.png']);
       expect(find.byType(Opacity), findsOneWidget);
     });
 
