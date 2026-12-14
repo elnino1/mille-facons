@@ -46,15 +46,24 @@ Color _shade(Color c, double amount) {
   return hsl.withLightness((hsl.lightness + amount).clamp(0.0, 1.0)).toColor();
 }
 
+/// Lighter, less saturated version of a block color (a counted block).
+Color _countedTint(Color c) {
+  final hsl = HSLColor.fromColor(c);
+  return hsl.withSaturation(hsl.saturation * 0.6).withLightness((hsl.lightness + 0.2).clamp(0.0, 0.92)).toColor();
+}
+
 /// Draws one block (flat 2.5D: front, top and right faces) in [size].
 /// [cell] is the size of a unit cube's front face, in pixels.
 class BlockPainter extends CustomPainter {
-  const BlockPainter(this.kind, this.cell, {this.highlight = false, this.dimmed = false});
+  const BlockPainter(this.kind, this.cell, {this.highlight = false, this.dimmed = false, this.counted = false});
 
   final BlockKind kind;
   final double cell;
   final bool highlight;
   final bool dimmed;
+
+  /// The child has counted this block: paler and desaturated, with a check.
+  final bool counted;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -62,7 +71,9 @@ class BlockPainter extends CustomPainter {
     final w = fw * cell;
     final h = fh * cell;
     final d = kind.depth * cell;
-    final base = dimmed ? kind.color.withValues(alpha: 0.35) : kind.color;
+    final base = dimmed
+        ? kind.color.withValues(alpha: 0.35)
+        : (counted ? _countedTint(kind.color) : kind.color);
     final top = _shade(base, 0.12);
     final side = _shade(base, -0.14);
     final line = Paint()
@@ -114,6 +125,7 @@ class BlockPainter extends CustomPainter {
     canvas.drawRect(front, edge);
     canvas.drawPath(topFace, edge);
     canvas.drawPath(rightFace, edge);
+    if (counted) _paintCheck(canvas, front);
     if (highlight) {
       canvas.drawRect(
         front.inflate(2).shift(Offset.zero),
@@ -125,9 +137,46 @@ class BlockPainter extends CustomPainter {
     }
   }
 
+  /// A small white badge with a green check at the top of the front face.
+  void _paintCheck(Canvas canvas, Rect front) {
+    final r = (cell * 0.42).clamp(5.0, 11.0);
+    // Flats are stacked with an offset: keep the badge in the visible bottom-left corner.
+    final c = switch (kind) {
+      BlockKind.unit => front.center,
+      BlockKind.hundred || BlockKind.thousand => Offset(front.left + r + 2, front.bottom - r - 2),
+      BlockKind.ten => Offset(front.center.dx, front.top + r + cell * 0.35),
+    };
+    canvas.drawCircle(c, r, Paint()..color = Colors.white);
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..color = const Color(0xFF3F8F62)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+    final tick = Path()
+      ..moveTo(c.dx - r * 0.45, c.dy + r * 0.02)
+      ..lineTo(c.dx - r * 0.1, c.dy + r * 0.38)
+      ..lineTo(c.dx + r * 0.5, c.dy - r * 0.34);
+    canvas.drawPath(
+      tick,
+      Paint()
+        ..color = const Color(0xFF3F8F62)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = (r * 0.28).clamp(1.4, 2.6)
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
   @override
   bool shouldRepaint(BlockPainter old) =>
-      old.kind != kind || old.cell != cell || old.highlight != highlight || old.dimmed != dimmed;
+      old.kind != kind ||
+      old.cell != cell ||
+      old.highlight != highlight ||
+      old.dimmed != dimmed ||
+      old.counted != counted;
 }
 
 /// One block as a widget, optionally tappable. A tappable block gets a
@@ -140,6 +189,7 @@ class BlockView extends StatelessWidget {
     this.onTap,
     this.highlight = false,
     this.dimmed = false,
+    this.counted = false,
     this.tapPadding = 6,
     this.semanticLabel,
   });
@@ -149,6 +199,7 @@ class BlockView extends StatelessWidget {
   final VoidCallback? onTap;
   final bool highlight;
   final bool dimmed;
+  final bool counted;
   final double tapPadding;
   final String? semanticLabel;
 
@@ -160,7 +211,7 @@ class BlockView extends StatelessWidget {
     final paint = SizedBox(
       width: drawSize.width,
       height: drawSize.height,
-      child: CustomPaint(painter: BlockPainter(kind, cell, highlight: highlight, dimmed: dimmed)),
+      child: CustomPaint(painter: BlockPainter(kind, cell, highlight: highlight, dimmed: dimmed, counted: counted)),
     );
     final label = semanticLabel ?? kind.shape;
     if (onTap == null) {

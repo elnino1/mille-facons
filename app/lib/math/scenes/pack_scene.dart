@@ -3,16 +3,20 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../shared/audio_service.dart';
 import '../../shared/praise.dart';
 import '../../shared/ui/widgets.dart';
 import '../representations/base_ten_blocks.dart';
+import '../representations/place_value_board.dart';
 import '../number_words.dart';
 import '../texts_fr.dart';
 import 'scene_base.dart';
 import 'scene_layout.dart';
 
-/// Loose cubes: the child taps 10 of them, they merge into a rod. At the end
-/// "3 paquets de 10 et 4 tout seuls : 34" while the place-value table fills.
+/// Loose cubes in the Unités column: the child taps 10 of them and they slide
+/// together into a rod that moves to the Dizaines column (the same move as
+/// « Regrouper » in Casse la barre). At the end "3 paquets de 10 et 4 tout
+/// seuls : 34" while the counters under the columns follow.
 class PackScene extends StatefulWidget {
   const PackScene({super.key, required this.controller, this.random});
   final SceneController controller;
@@ -32,8 +36,9 @@ class PackScene extends StatefulWidget {
 class _PackSceneState extends State<PackScene> with SceneHelpers {
   late final List<int> _plan = PackScene.plan(widget.random ?? Random());
   int _index = 0;
-  final Set<int> _merged = {};
-  final Set<int> _selected = {};
+  late List<BoardBlock> _blocks = _cubes();
+  int _nextId = 1000;
+  final List<int> _selected = [];
   Set<int> _hint = {};
   int _rods = 0;
   bool _merging = false;
@@ -42,7 +47,9 @@ class _PackSceneState extends State<PackScene> with SceneHelpers {
   Timer? _timer;
 
   int get _total => _plan[_index];
-  int get _loose => _total - _merged.length;
+  int get _loose => _blocks.where((b) => b.kind == BlockKind.unit).length;
+
+  List<BoardBlock> _cubes() => [for (var i = 0; i < _total; i++) BoardBlock(i, BlockKind.unit)];
 
   @override
   void initState() {
@@ -62,40 +69,42 @@ class _PackSceneState extends State<PackScene> with SceneHelpers {
     widget.controller.say(Fr.packSpoken, caption: Fr.packCaption);
   }
 
-  void _onCube(int i) {
-    if (_done || _merging || _merged.contains(i)) return;
+  void _onBlock(BoardBlock b) {
+    if (_done || _merging || b.kind != BlockKind.unit) return;
     setState(() {
-      if (!_selected.remove(i)) {
+      if (!_selected.remove(b.id)) {
         if (_selected.length >= 10) return;
-        _selected.add(i);
+        _selected.add(b.id);
       }
     });
-    if (_selected.contains(i)) {
+    widget.controller.sfx(Sfx.select);
+    if (_selected.contains(b.id)) {
       widget.controller.speak(spokenNumber(_selected.length), interrupt: false);
     }
     if (_selected.length == 10) _merge();
   }
 
   void _merge() {
-    final delay = motionDuration(context, 380);
-    setState(() => _merging = true);
-    void apply() {
-      if (!mounted) return;
-      setState(() {
-        _merged.addAll(_selected);
-        _selected.clear();
-        _hint = {};
-        _rods++;
-        _merging = false;
+    final ids = List<int>.of(_selected);
+    final delay = motionDuration(context, 900);
+    setState(() {
+      _merging = delay != Duration.zero;
+      _blocks = [
+        for (final b in _blocks)
+          if (!ids.contains(b.id)) b,
+        BoardBlock(_nextId++, BlockKind.ten, absorbs: ids),
+      ];
+      _selected.clear();
+      _hint = {};
+      _rods++;
+    });
+    widget.controller.sfx(Sfx.merge);
+    widget.controller.speak(Fr.packMerged, interrupt: false);
+    if (_loose < 10) _finishRound();
+    if (_merging) {
+      _timer = Timer(delay, () {
+        if (mounted) setState(() => _merging = false);
       });
-      widget.controller.speak(Fr.packMerged, interrupt: false);
-      if (_loose < 10) _finishRound();
-    }
-
-    if (delay == Duration.zero) {
-      apply();
-    } else {
-      _timer = Timer(delay, apply);
     }
   }
 
@@ -107,7 +116,7 @@ class _PackSceneState extends State<PackScene> with SceneHelpers {
 
   void _onDontKnow() {
     if (_done || _merging) return;
-    final open = [for (var i = 0; i < _total; i++) if (!_merged.contains(i)) i];
+    final open = [for (final b in _blocks) if (b.kind == BlockKind.unit) b.id];
     final pick = <int>{..._selected};
     for (final i in open) {
       if (pick.length >= 10) break;
@@ -127,7 +136,7 @@ class _PackSceneState extends State<PackScene> with SceneHelpers {
     }
     setState(() {
       _index++;
-      _merged.clear();
+      _blocks = _cubes();
       _selected.clear();
       _hint = {};
       _rods = 0;
@@ -139,69 +148,25 @@ class _PackSceneState extends State<PackScene> with SceneHelpers {
 
   @override
   Widget build(BuildContext context) {
-    final cell = 28.0;
-    final cubes = [for (var i = 0; i < _total; i++) if (!_merged.contains(i)) i];
     return SceneLayout(
       progress: ProgressDots(total: _plan.length, current: _index),
-      visual: SizedBox(
-        width: 580,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              key: const ValueKey('rods'),
-              height: 140,
-              child: Wrap(
-                alignment: WrapAlignment.center,
-                crossAxisAlignment: WrapCrossAlignment.end,
-                spacing: 10,
-                children: [
-                  for (var r = 0; r < _rods; r++)
-                    TweenAnimationBuilder<double>(
-                      key: ValueKey('rod$r'),
-                      tween: Tween(begin: 0.4, end: 1),
-                      duration: motionDuration(context, 450),
-                      curve: Curves.elasticOut,
-                      builder: (context, v, child) => Transform.scale(scale: v, alignment: Alignment.bottomCenter, child: child),
-                      child: const BlockView(BlockKind.ten, cell: 11, tapPadding: 0, semanticLabel: 'paquet de dix'),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              key: const ValueKey('cubes'),
-              alignment: WrapAlignment.center,
-              children: [
-                for (final i in cubes)
-                  AnimatedScale(
-                    key: ValueKey('cube$i'),
-                    scale: (_merging && _selected.contains(i)) ? 0.1 : 1,
-                    duration: motionDuration(context, 350),
-                    child: Transform.translate(
-                      offset: Offset(0, _selected.contains(i) ? -6 : 0),
-                      child: BlockView(
-                        BlockKind.unit,
-                        cell: cell,
-                        tapPadding: 8,
-                        highlight: _selected.contains(i) || _hint.contains(i),
-                        onTap: () => _onCube(i),
-                        semanticLabel: 'cube',
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ),
-      ),
-      question: PlaceValueTable(
-        key: const ValueKey('table'),
-        hundreds: 0,
-        tens: _rods,
-        units: _loose,
+      visual: PlaceValueBoard(
+        key: ValueKey('board$_index'),
         places: 2,
-        digitSize: 40,
+        cell: 20,
+        blocks: [
+          for (final b in _blocks)
+            BoardBlock(
+              b.id,
+              b.kind,
+              highlight: _selected.contains(b.id) || _hint.contains(b.id),
+              absorbs: b.absorbs,
+            ),
+        ],
+        minRodRows: 1,
+        moveDuration: motionDuration(context, 650),
+        counters: (h: 0, t: _rods, u: _loose),
+        onBlockTap: _onBlock,
       ),
       action: NextSlot(onPressed: _done ? _next : null),
     );

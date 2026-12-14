@@ -111,6 +111,17 @@ class Fr {
     return parts.length == 2 ? '${parts[0]} et ${parts[1]}' : '${parts.sublist(0, parts.length - 1).join(', ')} et ${parts.last}';
   }
 
+  /// "deux centaines plus trois dizaines plus sept unités, ça fait deux cent trente sept"
+  /// (zero places are left out).
+  static String placeSumSpoken(int h, int t, int u) {
+    final parts = [
+      if (h > 0) hundredsOf(h),
+      if (t > 0) tensOf(t),
+      if (u > 0) unitsOf(u),
+    ];
+    return '${parts.join(' plus ')}, ça fait ${spokenNumber(h * 100 + t * 10 + u)}.';
+  }
+
   // Scene "Paquets de 10".
   static const packSpoken = 'Touche dix cubes. Ils vont faire un paquet de dix.';
   static const packCaption = 'Touche 10 cubes pour faire un paquet.';
@@ -131,6 +142,8 @@ class Fr {
   static const breakFlatCaption = 'Touche la plaque pour la casser.';
   static const breakFlatDone = 'Une centaine, c\'est dix dizaines. C\'est pareil.';
   static const breakFlatDoneCaption = 'Une centaine = 10 dizaines. C\'est pareil.';
+  static const breakMoreSpoken = 'Tu peux aussi casser une barre.';
+  static const breakMoreCaption = 'Touche une barre pour la casser.';
   static const regroup = 'Regrouper';
   static const breakQuestionSpoken = 'Choisis combien il y a de cubes dans une barre.';
   static const breakQuestionCaption = 'Combien de cubes dans une barre ?';
@@ -190,8 +203,8 @@ class Fr {
   }
 
   // Scene "Lis le nombre".
-  static const readSpoken = 'Regarde les blocs. Choisis le nombre qu\'ils montrent.';
-  static const readCaption = 'Choisis le nombre montré par les blocs.';
+  static const readSpoken = 'Touche chaque bloc pour le compter. Puis choisis le nombre.';
+  static const readCaption = 'Compte les blocs, puis choisis le nombre.';
   static String readExplanation(int h, int t, int u) =>
       'Compte les blocs : ${placesSpoken(h, t, u, withHundreds: h > 0)}.';
   static String readHint(int h, int t, int u, int n) => '${readExplanation(h, t, u)} Ça fait ${spokenNumber(n)}.';
@@ -280,6 +293,12 @@ class Fr {
       '${tensOf(a)} et ${tensOf(10 - a)}, ça fait dix dizaines. Dix dizaines, c\'est cent.';
   static String hundredSolved(int a) =>
       '${spokenNumber(a * 10)} et ${spokenNumber((10 - a) * 10)} font cent.';
+
+  // Topic completion.
+  static String topicDoneTitle(String name) => name.isEmpty ? 'Bravo !' : 'Bravo $name !';
+  static String topicDoneLand(String land) => 'Tu as terminé le pays $land !';
+  static String topicDoneSpoken(String name, String land) =>
+      '${name.isEmpty ? 'Bravo' : 'Bravo $name'}, tu as terminé le pays $land !';
 
   // Introduction and goal.
   static String monstersToFind(int total) => '$total monstres à retrouver';

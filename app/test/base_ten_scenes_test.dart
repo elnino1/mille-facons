@@ -16,6 +16,7 @@ import 'package:mille_facons/math/scenes/memory_scene.dart';
 import 'package:mille_facons/math/scenes/scene_layout.dart';
 import 'package:mille_facons/math/texts_fr.dart';
 import 'package:mille_facons/math/topics.dart';
+import 'package:mille_facons/shared/audio_service.dart';
 import 'package:mille_facons/shared/ui/widgets.dart';
 
 import 'helpers.dart';
@@ -30,6 +31,23 @@ Widget sceneW(String topic, String id, SceneController c) =>
 
 final triedRe = RegExp('Merci|Bonne idée|demander');
 
+final unitBlocks = find.byWidgetPredicate((w) => w is BlockView && w.kind == BlockKind.unit && w.onTap != null);
+final rodBlocks = find.byWidgetPredicate((w) => w is BlockView && w.kind == BlockKind.ten && w.onTap != null);
+final flatBlocks = find.byWidgetPredicate((w) => w is BlockView && w.kind == BlockKind.hundred && w.onTap != null);
+
+/// The number in the counter box under a column (0 units, 1 tens, 2 hundreds).
+String counterText(WidgetTester tester, int place) =>
+    tester.widget<Text>(find.descendant(of: k('counter-$place'), matching: find.byType(Text))).data!;
+
+/// Lets a move (about 0.7 s) and its lock finish.
+Future<void> settle(WidgetTester tester) async {
+  // Two short frames first: the board starts its slide one frame after the change.
+  await tester.pump(const Duration(milliseconds: 16));
+  await tester.pump(const Duration(milliseconds: 16));
+  await tester.pump(const Duration(seconds: 2));
+  await tester.pump(const Duration(milliseconds: 16));
+}
+
 Future<void> next(WidgetTester tester) async {
   await tester.tap(k('next'));
   await tester.pump();
@@ -37,38 +55,48 @@ Future<void> next(WidgetTester tester) async {
 
 void main() {
   group('Paquets de 10', () {
-    testWidgets('10 selected cubes merge into a rod; the table fills; ends with the sentence', (tester) async {
+    testWidgets('10 selected cubes slide into a rod; the counters follow; ends with the sentence', (tester) async {
       final h = SceneHarness(await TestEnv.create());
       await h.pump(tester, (c) => PackScene(controller: c, random: seeded()));
       final plan = PackScene.plan(seeded());
       expect(plan.first, 12);
       expect(h.env.speech.spoken.first, Fr.packSpoken);
       expect(k('next'), findsNothing);
+      expect(counterText(tester, 0), '12');
+      expect(counterText(tester, 1), '0');
       for (var i = 0; i < 10; i++) {
-        await tester.tap(k('cube$i'));
+        await tester.tap(unitBlocks.at(i));
         await tester.pump();
       }
-      await tester.pump(const Duration(milliseconds: 600));
-      expect(k('rod0'), findsOneWidget);
-      expect(find.descendant(of: k('cubes'), matching: find.byWidgetPredicate((w) => w is BlockView)), findsNWidgets(2));
+      // The ten cubes are on their way: ghosts slide, the rod appears after.
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const ValueKey('block-1000')), findsOneWidget);
+      await settle(tester);
+      expect(rodBlocks, findsOneWidget);
+      expect(unitBlocks, findsNWidgets(2));
+      expect(counterText(tester, 1), '1');
+      expect(counterText(tester, 0), '2');
       expect(h.env.speech.spoken.join(' '), contains(Fr.packMerged));
       expect(h.env.speech.spoken.last, contains('un paquet de dix et deux tout seuls : ça fait douze'));
-      expect(find.text('Terminé'), findsNothing);
+      expect(h.env.audio.played, contains(Sfx.merge));
       await next(tester);
-      expect(find.byKey(const ValueKey('table')), findsOneWidget);
+      expect(counterText(tester, 0), '12'.substring(0, 0) + (plan[1]).toString());
       expectCalm(h.env.speech.spoken);
     });
 
-    testWidgets('reduced motion merges at once', (tester) async {
+    testWidgets('reduced motion merges at once with a short highlight', (tester) async {
       final env = await TestEnv.create();
       await env.settings.update(env.settings.value.copyWith(reducedMotion: true));
       final h = SceneHarness(env);
       await h.pump(tester, (c) => PackScene(controller: c, random: seeded()));
       for (var i = 0; i < 10; i++) {
-        await tester.tap(k('cube$i'));
+        await tester.tap(unitBlocks.at(i));
         await tester.pump();
       }
-      expect(k('rod0'), findsOneWidget);
+      expect(rodBlocks, findsOneWidget);
+      expect(find.byWidgetPredicate((w) => w is BlockView && w.kind == BlockKind.ten && w.highlight), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byWidgetPredicate((w) => w is BlockView && w.highlight), findsNothing);
     });
 
     testWidgets('"je ne sais pas" highlights the next 10 cubes, then it still completes', (tester) async {
@@ -80,10 +108,10 @@ void main() {
       expect(lit, findsNWidgets(10));
       expect(h.env.speech.spoken.last, contains(Fr.packHint));
       for (var i = 0; i < 10; i++) {
-        await tester.tap(k('cube$i'));
+        await tester.tap(unitBlocks.at(i));
         await tester.pump();
       }
-      await tester.pump(const Duration(milliseconds: 600));
+      await settle(tester);
       expect(lit, findsNothing);
       expectCalm(h.env.speech.spoken);
     });
@@ -94,40 +122,95 @@ void main() {
       final h = SceneHarness(env);
       await h.pump(tester, (c) => PackScene(controller: c, random: seeded()));
       for (final total in PackScene.plan(seeded())) {
-        final groups = total ~/ 10;
-        for (var i = 0; i < groups * 10; i++) {
-          // Loose cubes keep their index; take the first ten still on screen.
-          final ids = [for (var j = 0; j < total; j++) if (k('cube$j').evaluate().isNotEmpty) j];
-          await tester.tap(k('cube${ids[i % 10]}'));
-          await tester.pump();
+        for (var g = 0; g < total ~/ 10; g++) {
+          for (var i = 0; i < 10; i++) {
+            await tester.tap(unitBlocks.at(i));
+            await tester.pump();
+          }
         }
         await next(tester);
       }
       expect(h.finished, isTrue);
+      await settle(tester);
     });
   });
 
   group('Casse la barre', () {
-    testWidgets('rod breaks and regroups, flat breaks, then the question', (tester) async {
+    testWidgets('columns with counters; a rod breaks into 10 cubes and they regroup', (tester) async {
       final h = SceneHarness(await TestEnv.create());
       await h.pump(tester, (c) => sceneW('basedix', 'break', c));
       expect(k('next'), findsNothing);
-      await tester.tap(k('big-rod'));
-      await tester.pumpAndSettle();
+      for (final p in [0, 1, 2]) {
+        expect(k('head-$p'), findsOneWidget);
+      }
+      expect(find.text('Centaines'), findsOneWidget);
+      expect(find.text('Dizaines'), findsOneWidget);
+      expect(find.text('Unités'), findsOneWidget);
+      expect([counterText(tester, 2), counterText(tester, 1), counterText(tester, 0)], ['0', '1', '0']);
+      await tester.tap(rodBlocks);
+      await tester.pump(const Duration(milliseconds: 300));
+      // Mid-flight the ten cubes are already there, still near the old rod.
+      expect(unitBlocks, findsNWidgets(10));
       expect(h.env.speech.spoken.last, 'Une dizaine, c\'est dix unités. C\'est pareil.');
-      expect(find.byWidgetPredicate((w) => w is BlockView && w.kind == BlockKind.unit), findsNWidgets(10));
+      expect(h.env.audio.played, contains(Sfx.split));
+      await settle(tester);
+      expect(rodBlocks, findsNothing);
+      expect([counterText(tester, 1), counterText(tester, 0)], ['0', '10']);
+      expect(k('next'), findsOneWidget);
       await tester.tap(k('regroup'));
-      await tester.pumpAndSettle();
-      expect(k('big-rod'), findsOneWidget);
-      await tester.tap(k('big-rod'));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 300));
+      await settle(tester);
+      expect(rodBlocks, findsOneWidget);
+      expect(unitBlocks, findsNothing);
+      expect([counterText(tester, 1), counterText(tester, 0)], ['1', '0']);
+      expect(k('regroup'), findsNothing);
+      expect(h.env.audio.played, contains(Sfx.merge));
+    });
+
+    testWidgets('a flat breaks into 10 rods, one rod breaks into cubes, then everything regroups', (tester) async {
+      final h = SceneHarness(await TestEnv.create());
+      await h.pump(tester, (c) => sceneW('basedix', 'break', c));
+      await tester.tap(rodBlocks);
+      await settle(tester);
       await next(tester);
-      await tester.pumpAndSettle();
-      await tester.tap(k('big-flat'));
-      await tester.pumpAndSettle();
-      expect(find.byWidgetPredicate((w) => w is BlockView && w.kind == BlockKind.ten), findsNWidgets(10));
+      await settle(tester);
+      expect(flatBlocks, findsOneWidget);
+      await tester.tap(flatBlocks);
+      await settle(tester);
+      expect(h.env.speech.spoken.join(' '), contains('Une centaine, c\'est dix dizaines. C\'est pareil.'));
+      expect(rodBlocks, findsNWidgets(10));
+      expect([counterText(tester, 2), counterText(tester, 1), counterText(tester, 0)], ['0', '10', '0']);
+      // Keep breaking: one of the new rods becomes ten cubes.
+      await tester.tap(rodBlocks.first);
+      await settle(tester);
+      expect(rodBlocks, findsNWidgets(9));
+      expect(unitBlocks, findsNWidgets(10));
+      expect([counterText(tester, 1), counterText(tester, 0)], ['9', '10']);
+      // Regroup: cubes first, then the ten rods into the flat.
+      await tester.tap(k('regroup'));
+      await settle(tester);
+      expect(rodBlocks, findsNWidgets(10));
+      expect(unitBlocks, findsNothing);
+      await tester.tap(k('regroup'));
+      await settle(tester);
+      expect(flatBlocks, findsOneWidget);
+      expect(rodBlocks, findsNothing);
+      expect([counterText(tester, 2), counterText(tester, 1)], ['1', '0']);
+      expect(k('regroup'), findsNothing);
+    });
+
+    testWidgets('then the question about the cubes in a rod', (tester) async {
+      final h = SceneHarness(await TestEnv.create());
+      await h.pump(tester, (c) => sceneW('basedix', 'break', c));
+      await tester.tap(rodBlocks);
+      await settle(tester);
       await next(tester);
-      await tester.pumpAndSettle();
+      await tester.tap(flatBlocks);
+      await settle(tester);
+      await next(tester);
+      await settle(tester);
+      expect(find.byWidgetPredicate((w) => w is BlockView && w.kind == BlockKind.unit && w.cell == 14), findsNWidgets(10));
+      expect(counterText(tester, 0), '10');
       expect([for (final w in tester.widgetList<ChoiceButton>(anyChoice)) w.value], [5, 10, 100]);
       await tester.tap(choice(5));
       await tester.pump();
@@ -135,15 +218,29 @@ void main() {
       expectCalm(h.env.speech.spoken);
       await tester.tap(choice(10));
       await tester.pump();
+      expect(h.env.audio.played, contains(Sfx.correct));
       await next(tester);
       expect(h.finished, isTrue);
+    });
+
+    testWidgets('reduced motion: instant move with a short highlight', (tester) async {
+      final env = await TestEnv.create();
+      await env.settings.update(env.settings.value.copyWith(reducedMotion: true));
+      final h = SceneHarness(env);
+      await h.pump(tester, (c) => sceneW('basedix', 'break', c));
+      await tester.tap(rodBlocks);
+      await tester.pump();
+      expect(unitBlocks, findsNWidgets(10));
+      expect(find.byWidgetPredicate((w) => w is BlockView && w.kind == BlockKind.unit && w.highlight), findsNWidgets(10));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byWidgetPredicate((w) => w is BlockView && w.highlight), findsNothing);
     });
 
     testWidgets('"je ne sais pas" breaks the piece, then hints the question', (tester) async {
       final h = SceneHarness(await TestEnv.create());
       await h.pump(tester, (c) => sceneW('basedix', 'break', c));
       h.controller.onDontKnow!();
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(k('regroup'), findsOneWidget);
       expect(k('next'), findsOneWidget);
     });
@@ -230,24 +327,38 @@ void main() {
   });
 
   group('Lis le nombre', () {
-    testWidgets('five numbers; table and word appear after the answer', (tester) async {
+    /// Taps every block of the current item.
+    Future<void> countAll(WidgetTester tester) async {
+      final blocks = find.descendant(of: k('board'), matching: find.byWidgetPredicate((w) => w is BlockView && w.onTap != null));
+      final n = blocks.evaluate().length;
+      for (var i = 0; i < n; i++) {
+        // Stacked flats hide each other's middle: tap the visible bottom-left corner.
+        final r = tester.getRect(blocks.at(i));
+        await tester.tapAt(Offset(r.left + r.width * 0.045, r.bottom - r.height * 0.045));
+        await tester.pump();
+      }
+    }
+
+    testWidgets('five numbers; the word and every counter appear after the answer', (tester) async {
       final h = SceneHarness(await TestEnv.create());
       await h.pump(tester, (c) => ReadNumberScene(controller: c, random: seeded()));
       final plan = ReadNumberScene.plan(seeded());
-      expect(k('table'), findsNothing);
+      expect(k('word'), findsNothing);
       for (var i = 0; i < plan.length; i++) {
         final n = plan[i];
         expect({for (final w in tester.widgetList<ChoiceButton>(anyChoice)) w.value}.length, 3);
         expect(find.byWidgetPredicate((w) => w is ChoiceButton && w.value == n), findsOneWidget);
-        // A place-swapped answer first: calm, no table yet.
+        // A place-swapped answer first: calm, nothing revealed yet.
         final wrong = tester.widgetList<ChoiceButton>(anyChoice).firstWhere((w) => w.value != n).value;
         await tester.tap(choice(wrong));
         await tester.pump();
-        expect(k('table'), findsNothing);
+        expect(k('word'), findsNothing);
         await tester.tap(choice(n));
         await tester.pump();
-        expect(k('table'), findsOneWidget);
+        expect(k('word'), findsOneWidget);
+        expect(equation(_eq(n)), findsOneWidget);
         expect(find.text(frenchNumberWord(n)), findsOneWidget);
+        expect(k('counter-0'), findsOneWidget);
         expect(h.env.speech.spoken.last, contains(spokenNumber(n)));
         await next(tester);
       }
@@ -255,13 +366,73 @@ void main() {
       expectCalm(h.env.speech.spoken);
     });
 
-    testWidgets('"je ne sais pas" shows the table and the word', (tester) async {
+    testWidgets('items 1-2: tapping counts, counters grow, the voice counts and says the total', (tester) async {
       final h = SceneHarness(await TestEnv.create());
       await h.pump(tester, (c) => ReadNumberScene(controller: c, random: seeded()));
+      final n = ReadNumberScene.plan(seeded()).first;
+      final d = placeDigits(n);
+      expect(find.byKey(const ValueKey('board')), findsOneWidget);
+      expect(k('counter-1'), findsOneWidget);
+      expect([counterText(tester, 1), counterText(tester, 0)], ['0', '0']);
+      expect(find.byWidgetPredicate((w) => w is BlockView && w.counted), findsNothing);
+      h.env.speech.spoken.clear();
+      h.env.speech.interrupts.clear();
+      final tens = rodBlocks;
+      await tester.tap(tens.first);
+      await tester.pump();
+      expect(counterText(tester, 1), '1');
+      expect(find.byWidgetPredicate((w) => w is BlockView && w.counted), findsOneWidget);
+      expect(h.env.speech.spoken.last, 'une dizaine');
+      expect(h.env.speech.interrupts.last, isFalse);
+      // Tapping the same block again does nothing.
+      await tester.tap(tens.first);
+      await tester.pump();
+      expect(counterText(tester, 1), '1');
+      expect(find.byWidgetPredicate((w) => w is BlockView && w.counted), findsOneWidget);
+      expect(equation(_eq(n)), findsNothing);
+      await countAll(tester);
+      expect([counterText(tester, 1), counterText(tester, 0)], ['${d.t}', '${d.u}']);
+      expect(find.byWidgetPredicate((w) => w is BlockView && w.counted), findsNWidgets(d.t + d.u));
+      expect(h.env.speech.spoken.last, Fr.placeSumSpoken(d.h, d.t, d.u));
+      expect(h.env.speech.spoken.last, contains('ça fait ${spokenNumber(n)}'));
+      expect(equation(_eq(n)), findsOneWidget);
+      expect(h.env.audio.played, contains(Sfx.tap));
+      expectCalm(h.env.speech.spoken);
+    });
+
+    testWidgets('items 3-5: counter boxes hidden, blocks still change tint, no spoken total', (tester) async {
+      final h = SceneHarness(await TestEnv.create());
+      await h.pump(tester, (c) => ReadNumberScene(controller: c, random: seeded()));
+      final plan = ReadNumberScene.plan(seeded());
+      await playRoundsLocal(tester, plan.take(ReadNumberScene.scaffoldedRounds).toList());
+      final n = plan[ReadNumberScene.scaffoldedRounds];
+      final d = placeDigits(n);
+      expect(k('counter-0'), findsNothing);
+      expect(k('counter-1'), findsNothing);
+      expect(find.text('Dizaines'), findsOneWidget);
+      h.env.speech.spoken.clear();
+      await countAll(tester);
+      expect(find.byWidgetPredicate((w) => w is BlockView && w.counted), findsNWidgets(d.h + d.t + d.u));
+      expect(k('counter-0'), findsNothing);
+      expect(equation(_eq(n)), findsNothing);
+      expect(h.env.speech.spoken, isEmpty);
+      // « Je ne sais pas » brings the counters, the equation and the word.
       h.controller.onDontKnow!();
       await tester.pump();
-      expect(k('table'), findsOneWidget);
+      expect(k('counter-0'), findsOneWidget);
+      expect(counterText(tester, 1), '${d.t}');
+      expect(equation(_eq(n)), findsOneWidget);
       expect(k('word'), findsOneWidget);
+    });
+
+    testWidgets('"je ne sais pas" counts everything, shows the counters, the word and the sum', (tester) async {
+      final h = SceneHarness(await TestEnv.create());
+      await h.pump(tester, (c) => ReadNumberScene(controller: c, random: seeded()));
+      final n = ReadNumberScene.plan(seeded()).first;
+      h.controller.onDontKnow!();
+      await tester.pump();
+      expect(k('word'), findsOneWidget);
+      expect(equation(_eq(n)), findsOneWidget);
       expect(k('next'), findsOneWidget);
     });
   });
@@ -666,7 +837,7 @@ void main() {
       final h = SceneHarness(env);
       await tester.pumpWidget(env.wrap(Scaffold(body: ReadNumberScene(controller: h.controller, random: seeded()))));
       await tester.pump();
-      expect(tester.getCenter(k('blocks')).dx, lessThan(590));
+      expect(tester.getCenter(k('board')).dx, lessThan(590));
       expect(tester.getCenter(anyChoice.first).dx, greaterThan(590));
     });
   });
