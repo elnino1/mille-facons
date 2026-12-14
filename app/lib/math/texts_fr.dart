@@ -6,10 +6,10 @@ import 'number_words.dart';
 ///
 /// Writing rules:
 /// - one action per sentence, the action verb first ("Touche…", "Choisis…");
-/// - name what to look at ("les ronds verts", "les doigts repliés");
+/// - name what to look at ("les ronds verts", "les doigts pâles");
 /// - written caption: about 10 words at most;
 /// - the same word for the same thing in every scene (a "boîte", a "cadre",
-///   les doigts "levés" / "repliés", "en tout");
+///   les doigts "levés" / "pâles", "en tout");
 /// - never "non", "faux", "erreur"; no technical word without its picture.
 class Fr {
   Fr._();
@@ -68,12 +68,12 @@ class Fr {
 
   // Scene "Deux mains".
   static String handsSpoken(int k) =>
-      'Il y a ${spokenNumber(k)} doigts levés. Choisis combien de doigts sont repliés.';
-  static const handsCaption = 'Choisis combien de doigts sont repliés.';
+      'Il y a ${spokenNumber(k)} doigts levés. Choisis combien de doigts manquent pour faire dix.';
+  static const handsCaption = 'Choisis combien de doigts manquent pour faire 10.';
   static String handsExplanation(int k) =>
-      'Il y a ${spokenNumber(k)} doigts levés. Les doigts repliés sont en bleu : il y en a ${spokenNumber(10 - k)}.';
+      'Il y a ${spokenNumber(k)} doigts levés. Les doigts pâles sont ceux qui manquent : il y en a ${spokenNumber(10 - k)}.';
   static String handsHint(int k) =>
-      'Regarde les doigts repliés, en bleu. Il y en a ${spokenNumber(10 - k)}. '
+      'Regarde les doigts pâles : ce sont ceux qui manquent. Compte-les. '
       '${spokenNumber(k)} et ${spokenNumber(10 - k)} font dix.';
 
   // Scene "Les amis de 10".

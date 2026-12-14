@@ -9,7 +9,8 @@ import '../texts_fr.dart';
 import '../representations/hands_view.dart';
 import 'scene_base.dart';
 
-/// Fingers up = k; the child picks how many fingers are down (10 - k).
+/// Fingers up = k; the child picks how many fingers are missing to make 10.
+/// The hint shows the missing fingers as faint ghosts and counts them aloud.
 class TwoHandsScene extends StatelessWidget {
   const TwoHandsScene({super.key, required this.controller, this.random});
   final SceneController controller;
@@ -36,11 +37,13 @@ class TwoHandsScene extends StatelessWidget {
             prompt: Fr.handsCaption,
             spokenPrompt: Fr.handsSpoken(k),
             visual: (context, phase) => _HandsVisual(k: k, phase: phase),
-            question: (context, phase) => (phase == QuizPhase.hint || phase == QuizPhase.solved)
-                ? Equation([k, '+', 10 - k, '=', 10], key: const ValueKey('equation'))
-                : null,
+            question: (context, phase) {
+              final known = phase == QuizPhase.hint || phase == QuizPhase.solved;
+              return Equation([k, '+', known ? 10 - k : null, '=', 10], key: const ValueKey('equation'));
+            },
             explanation: Fr.handsExplanation(k),
             hintSpeech: Fr.handsHint(k),
+            hintCounting: [for (var i = 1; i <= 10 - k; i++) spokenNumber(i)],
             strategy: PraiseStrategy.complement,
             praiseArgs: {'a': spokenNumber(k), 'b': spokenNumber(10 - k)},
             solvedExtra: Fr.friendsSolved(k),
@@ -58,6 +61,6 @@ class _HandsVisual extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final show = phase != QuizPhase.asking;
-    return HandsView.value(k, width: 460, highlightDown: show);
+    return HandsView.value(k, width: 460, ghostMissing: show);
   }
 }

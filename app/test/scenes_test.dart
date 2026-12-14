@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mille_facons/math/answer_choices.dart';
 import 'package:mille_facons/math/decomposition.dart';
+import 'package:mille_facons/math/number_words.dart';
 import 'package:mille_facons/math/representations/dice_pattern.dart';
 import 'package:mille_facons/math/representations/digit_word.dart';
 import 'package:mille_facons/math/representations/hands_view.dart';
@@ -317,13 +318,18 @@ void main() {
       expectCalm(h.env.speech.spoken);
     });
 
-    testWidgets('hint highlights the lowered fingers', (tester) async {
+    testWidgets('hint shows the missing fingers as ghosts and counts them aloud', (tester) async {
       final h = SceneHarness(await TestEnv.create());
       await h.pump(tester, (c) => TwoHandsScene(controller: c, random: seeded()));
-      expect(tester.widget<HandsView>(find.byType(HandsView)).highlightDown, isFalse);
+      final k = TwoHandsScene.plan(seeded()).first;
+      expect(tester.widget<HandsView>(find.byType(HandsView)).ghostMissing, isFalse);
+      expect(equation('$k + ? = 10'), findsOneWidget);
       h.controller.onDontKnow!();
       await tester.pump();
-      expect(tester.widget<HandsView>(find.byType(HandsView)).highlightDown, isTrue);
+      expect(tester.widget<HandsView>(find.byType(HandsView)).ghostMissing, isTrue);
+      expect(equation('$k + ${10 - k} = 10'), findsOneWidget);
+      expect(h.env.speech.spoken, contains(spokenNumber(10 - k)));
+      expectCalm(h.env.speech.spoken);
     });
   });
 

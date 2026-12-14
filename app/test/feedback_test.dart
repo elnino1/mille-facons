@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mille_facons/app.dart';
 import 'package:mille_facons/math/decomposition.dart';
-import 'package:mille_facons/math/representations/hands_view.dart';
 import 'package:mille_facons/math/representations/ten_frame.dart';
 import 'package:mille_facons/math/scenes/count_on_scene.dart';
 import 'package:mille_facons/math/scenes/fill_frame_scene.dart';
@@ -204,20 +203,13 @@ void main() {
   });
 
   group('hands', () {
-    testWidgets('two hands scene speaks about folded fingers', (tester) async {
+    testWidgets('two hands scene speaks about the missing fingers', (tester) async {
       final h = SceneHarness(await TestEnv.create());
       await h.pump(tester, (c) => TwoHandsScene(controller: c, random: seeded()));
       h.controller.onDontKnow!();
       await tester.pump();
-      expect(h.env.speech.spoken.last, contains('repliés'));
-      expect(h.env.speech.spoken.last, isNot(contains('baissés en bleu')));
-    });
-
-    test('painter repaints only when something changes', () {
-      final a = HandsPainter(3, 2, false);
-      expect(a.shouldRepaint(HandsPainter(3, 2, false)), isFalse);
-      expect(a.shouldRepaint(HandsPainter(3, 2, true)), isTrue);
-      expect(a.shouldRepaint(HandsPainter(4, 2, false)), isTrue);
+      expect(h.env.speech.spoken.join(' '), contains('pâles'));
+      expect(h.env.speech.spoken.join(' '), isNot(contains('repliés')));
     });
   });
 

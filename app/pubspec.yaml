@@ -63,6 +63,7 @@ flutter:
 
   assets:
     - assets/fonts/OFL.txt
+    - assets/hands/
 
   # Nunito (SIL Open Font License, see assets/fonts/OFL.txt): static instances
   # of the Google Fonts variable font.
