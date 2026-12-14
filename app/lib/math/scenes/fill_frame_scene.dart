@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../shared/audio_service.dart';
 import '../../shared/praise.dart';
 import '../../shared/ui/app_theme.dart';
 import '../number_words.dart';
@@ -47,6 +48,7 @@ class _FillFrameSceneState extends State<FillFrameScene> with SceneHelpers {
 
   void _finishRound({required bool hinted}) {
     setState(() => _done = true);
+    widget.controller.sfx(Sfx.correct);
     final facts = Fr.fillFacts(_k);
     // Queued: the last counted number is heard before the praise.
     widget.controller.speak(
@@ -60,6 +62,7 @@ class _FillFrameSceneState extends State<FillFrameScene> with SceneHelpers {
     setState(() {
       if (!_mine.add(i)) _mine.remove(i);
     });
+    widget.controller.sfx(Sfx.tap);
     final total = _k + _mine.length;
     if (total == 10) {
       _finishRound(hinted: _hintLevel > 0);

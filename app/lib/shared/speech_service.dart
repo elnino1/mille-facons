@@ -210,11 +210,12 @@ class _FlutterTtsEngine implements SpeechEngine {
 /// `flutter_tts` implementation. Every call is guarded: a missing voice or an
 /// unsupported platform must never crash the app.
 class FlutterTtsSpeechService implements SpeechService {
-  FlutterTtsSpeechService() : _tts = FlutterTts() {
+  FlutterTtsSpeechService({void Function(bool speaking)? onSpeakingChanged}) : _tts = FlutterTts() {
     _queue = SpeechQueue(
       _FlutterTtsEngine(_tts, _init),
       timeoutFor: (t) => Duration(milliseconds: ((1500 + t.length * 110) / _speed).round()),
       settleDelay: kIsWeb ? const Duration(milliseconds: 80) : Duration.zero,
+      onBusyChanged: onSpeakingChanged,
     );
   }
 

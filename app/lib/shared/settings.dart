@@ -13,6 +13,8 @@ class AppSettings {
     this.rewardsEnabled = true,
     this.reducedMotion = false,
     this.introSeen = false,
+    this.musicEnabled = true,
+    this.soundsEnabled = true,
   });
 
   final String name;
@@ -26,6 +28,10 @@ class AppSettings {
   /// The first-launch introduction was shown (and can be replayed from settings).
   final bool introSeen;
 
+  /// Background music and sound effects, switched independently.
+  final bool musicEnabled;
+  final bool soundsEnabled;
+
   AppSettings copyWith({
     String? name,
     VoiceChoice? voice,
@@ -34,6 +40,8 @@ class AppSettings {
     bool? rewardsEnabled,
     bool? reducedMotion,
     bool? introSeen,
+    bool? musicEnabled,
+    bool? soundsEnabled,
   }) =>
       AppSettings(
         name: name ?? this.name,
@@ -42,6 +50,8 @@ class AppSettings {
         rewardsEnabled: rewardsEnabled ?? this.rewardsEnabled,
         reducedMotion: reducedMotion ?? this.reducedMotion,
         introSeen: introSeen ?? this.introSeen,
+        musicEnabled: musicEnabled ?? this.musicEnabled,
+        soundsEnabled: soundsEnabled ?? this.soundsEnabled,
       );
 
   Map<String, dynamic> toJson() => {
@@ -51,6 +61,8 @@ class AppSettings {
         'rewardsEnabled': rewardsEnabled,
         'reducedMotion': reducedMotion,
         'introSeen': introSeen,
+        'musicEnabled': musicEnabled,
+        'soundsEnabled': soundsEnabled,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
@@ -68,6 +80,8 @@ class AppSettings {
       rewardsEnabled: json['rewardsEnabled'] is bool ? json['rewardsEnabled'] as bool : d.rewardsEnabled,
       reducedMotion: json['reducedMotion'] is bool ? json['reducedMotion'] as bool : d.reducedMotion,
       introSeen: json['introSeen'] is bool ? json['introSeen'] as bool : d.introSeen,
+      musicEnabled: json['musicEnabled'] is bool ? json['musicEnabled'] as bool : d.musicEnabled,
+      soundsEnabled: json['soundsEnabled'] is bool ? json['soundsEnabled'] as bool : d.soundsEnabled,
     );
   }
 
@@ -79,10 +93,12 @@ class AppSettings {
       other.speechSpeed == speechSpeed &&
       other.rewardsEnabled == rewardsEnabled &&
       other.reducedMotion == reducedMotion &&
-      other.introSeen == introSeen;
+      other.introSeen == introSeen &&
+      other.musicEnabled == musicEnabled &&
+      other.soundsEnabled == soundsEnabled;
 
   @override
-  int get hashCode => Object.hash(name, voice, speechSpeed, rewardsEnabled, reducedMotion, introSeen);
+  int get hashCode => Object.hash(name, voice, speechSpeed, rewardsEnabled, reducedMotion, introSeen, musicEnabled, soundsEnabled);
 }
 
 /// Holds the settings and persists them as JSON in shared_preferences.

@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mille_facons/math/scenes/scene_base.dart';
+import 'package:mille_facons/shared/audio_service.dart';
 import 'package:mille_facons/shared/rewards.dart';
 import 'package:mille_facons/shared/settings.dart';
 import 'package:mille_facons/shared/speech_service.dart';
@@ -41,28 +42,58 @@ class FakeSpeechService implements SpeechService {
   Future<List<VoiceOption>> availableVoices() async => voices;
 }
 
+/// Records the sound effects and the music state; never plays anything. It
+/// reuses the real gating (switches, first touch, ducking).
+class FakeAudioService extends GatedAudioService {
+  /// Effects that were really played (not blocked by the "Sons" switch).
+  final List<Sfx> played = [];
+
+  /// Every music change: (on, volume).
+  final List<(bool, double)> musicEvents = [];
+  bool get musicOn => musicEvents.isNotEmpty && musicEvents.last.$1;
+  double? get musicVolumeNow => musicEvents.isEmpty ? null : musicEvents.last.$2;
+
+  @override
+  void engineSfx(Sfx sfx) => played.add(sfx);
+
+  @override
+  void engineMusic({required bool on, required double volume}) => musicEvents.add((on, volume));
+
+  @override
+  Future<void> dispose() async {}
+}
+
 class TestEnv {
   TestEnv(this.prefs)
       : settings = SettingsStore(prefs),
-        rewards = RewardsStore(prefs);
+        rewards = RewardsStore(prefs) {
+    syncAudio();
+    settings.addListener(syncAudio);
+  }
+
+  /// Like the app: the audio follows the settings switches.
+  void syncAudio() =>
+      audio.configure(music: settings.value.musicEnabled, sounds: settings.value.soundsEnabled);
 
   final SharedPreferences prefs;
   final SettingsStore settings;
   final RewardsStore rewards;
   final FakeSpeechService speech = FakeSpeechService();
+  final FakeAudioService audio = FakeAudioService();
 
   static Future<TestEnv> create([Map<String, Object> initial = const {}]) async {
     SharedPreferences.setMockInitialValues(initial);
     return TestEnv(await SharedPreferences.getInstance());
   }
 
-  Widget wrap(Widget home) => MultiProvider(
+  Widget wrap(Widget home, {ThemeData? theme}) => MultiProvider(
         providers: [
           ChangeNotifierProvider<SettingsStore>.value(value: settings),
           ChangeNotifierProvider<RewardsStore>.value(value: rewards),
           Provider<SpeechService>.value(value: speech),
+          Provider<AudioService>.value(value: audio),
         ],
-        child: MaterialApp(home: home),
+        child: MaterialApp(theme: theme, home: home),
       );
 }
 
@@ -74,7 +105,7 @@ void useTabletSurface(WidgetTester tester) {
 
 /// Hosts a scene with a controller and a flag telling whether it finished.
 class SceneHarness {
-  SceneHarness(this.env) : controller = SceneController(env.speech) {
+  SceneHarness(this.env) : controller = SceneController(env.speech, env.audio) {
     controller.onFinished = () => finished = true;
   }
   final TestEnv env;

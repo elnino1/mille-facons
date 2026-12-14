@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../shared/audio_service.dart';
 import '../../shared/praise.dart';
 import '../../shared/ui/widgets.dart';
 import '../answer_choices.dart';
@@ -83,6 +84,7 @@ class _CountOnSceneState extends State<CountOnScene> with SceneHelpers {
       _tappedIdx.add(i);
       _tapped++;
     });
+    widget.controller.sfx(Sfx.tap);
     final n = _box + _tapped;
     if (_tapped == _loose) {
       _askQuestion('${spokenNumber(n)}.');
@@ -112,11 +114,13 @@ class _CountOnSceneState extends State<CountOnScene> with SceneHelpers {
     if (value == _total) {
       final retried = _tries.isNotEmpty;
       setState(() => _stage = _Stage.solved);
+      widget.controller.sfx(Sfx.correct);
       final strategy = _hinted ? null : (retried ? PraiseStrategy.retried : PraiseStrategy.countedOn);
       final extra = Fr.countOnSolved(_box, _loose, _total);
       widget.controller.speak(
           strategy == null ? extra : '${praise(strategy, {'n': spokenNumber(_box)})} $extra');
     } else {
+      widget.controller.sfx(Sfx.select);
       setState(() => _tries.add(value));
       widget.controller
           .speak('${praiseGen.calmIntro()} ${Fr.countOnRetry(_box, _countFrom())} ${praiseGen.retryInvitation()}');

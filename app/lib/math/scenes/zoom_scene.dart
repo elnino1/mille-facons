@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../shared/audio_service.dart';
 import '../../shared/ui/app_theme.dart';
 import '../../shared/ui/widgets.dart';
 import '../representations/base_ten_blocks.dart';
@@ -35,6 +36,7 @@ class _ZoomSceneState extends State<ZoomScene> {
   }
 
   void _more() {
+    widget.controller.sfx(Sfx.tap);
     if (_step >= 3) {
       setState(() => _step = 4);
       widget.controller.say(Fr.zoomRecapSpoken, caption: Fr.zoomRecapCaption);

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../shared/audio_service.dart';
 import '../../shared/ui/app_theme.dart';
 import '../../shared/ui/widgets.dart';
 import '../decomposition.dart';
@@ -47,6 +48,7 @@ class _LinkedViewSceneState extends State<LinkedViewScene> {
       _value = next;
       _changes++;
     });
+    widget.controller.sfx(Sfx.tap);
     widget.controller.speak(next > 10 ? decompositionSpoken(next) : spokenNumber(next));
   }
 

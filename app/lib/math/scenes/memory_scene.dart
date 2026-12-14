@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../shared/audio_service.dart';
 import '../../shared/praise.dart';
 import '../../shared/ui/app_theme.dart';
 import '../../shared/ui/widgets.dart';
@@ -57,6 +58,7 @@ class _MemorySceneState extends State<MemoryScene> with SceneHelpers {
       _up.add(i);
       _highlight = null;
     });
+    widget.controller.sfx(Sfx.flip);
     if (_up.length == 2) _evaluate();
   }
 
@@ -69,6 +71,7 @@ class _MemorySceneState extends State<MemoryScene> with SceneHelpers {
         _found.add((a.value, b.value));
         _up.clear();
       });
+      widget.controller.sfx(Sfx.correct);
       final facts = Fr.memoryFound(a.value, b.value);
       if (_matched.length == _deck.length) {
         setState(() => _done = true);

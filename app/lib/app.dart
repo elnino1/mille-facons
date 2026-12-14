@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'screens/home_screen.dart';
 import 'screens/intro_screen.dart';
+import 'shared/audio_service.dart';
 import 'shared/rewards.dart';
 import 'shared/settings.dart';
 import 'shared/speech_service.dart';
@@ -14,32 +15,39 @@ class MilleFaconsApp extends StatefulWidget {
     required this.settings,
     required this.rewards,
     required this.speech,
+    this.audio,
   });
 
   final SettingsStore settings;
   final RewardsStore rewards;
   final SpeechService speech;
 
+  /// Music and sound effects; silent when null (tests).
+  final AudioService? audio;
+
   @override
   State<MilleFaconsApp> createState() => _MilleFaconsAppState();
 }
 
 class _MilleFaconsAppState extends State<MilleFaconsApp> {
+  late final AudioService _audio = widget.audio ?? SilentAudioService();
+
   @override
   void initState() {
     super.initState();
-    _applyVoice();
-    widget.settings.addListener(_applyVoice);
+    _applySettings();
+    widget.settings.addListener(_applySettings);
   }
 
-  void _applyVoice() {
+  void _applySettings() {
     final s = widget.settings.value;
     widget.speech.configure(voice: s.voice, speed: s.speechSpeed);
+    _audio.configure(music: s.musicEnabled, sounds: s.soundsEnabled);
   }
 
   @override
   void dispose() {
-    widget.settings.removeListener(_applyVoice);
+    widget.settings.removeListener(_applySettings);
     super.dispose();
   }
 
@@ -50,12 +58,19 @@ class _MilleFaconsAppState extends State<MilleFaconsApp> {
         ChangeNotifierProvider<SettingsStore>.value(value: widget.settings),
         ChangeNotifierProvider<RewardsStore>.value(value: widget.rewards),
         Provider<SpeechService>.value(value: widget.speech),
+        Provider<AudioService>.value(value: _audio),
       ],
       child: MaterialApp(
         title: 'Mille Façons',
         debugShowCheckedModeBanner: false,
         theme: buildAppTheme(),
         locale: const Locale('fr', 'FR'),
+        // Browsers only allow sound after a touch: the music starts at the first one.
+        builder: (context, child) => Listener(
+          behavior: HitTestBehavior.translucent,
+          onPointerDown: (_) => _audio.userInteracted(),
+          child: child,
+        ),
         home: _Root(settings: widget.settings),
       ),
     );

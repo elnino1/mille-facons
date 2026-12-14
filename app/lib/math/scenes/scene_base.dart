@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:provider/provider.dart';
 
+import '../../shared/audio_service.dart';
 import '../../shared/praise.dart';
 import '../../shared/settings.dart';
 import '../../shared/speech_service.dart';
@@ -13,9 +14,10 @@ import 'scene_layout.dart';
 
 /// Bridge between a running scene and the scene player (top bar, bottom bar).
 class SceneController extends ChangeNotifier {
-  SceneController(this._speech);
+  SceneController(this._speech, [AudioService? audio]) : _audio = audio ?? SilentAudioService();
 
   final SpeechService _speech;
+  final AudioService _audio;
   String instruction = '';
 
   /// One short line shown in large text under the top bar: the written
@@ -46,6 +48,9 @@ class SceneController extends ChangeNotifier {
   /// Speaks without changing the instruction to repeat. Use `interrupt: false`
   /// when counting so that every number is heard in order.
   void speak(String text, {bool interrupt = true}) => _speech.speak(text, interrupt: interrupt);
+
+  /// Plays a sound effect (nothing when sounds are off).
+  void sfx(Sfx sfx) => _audio.play(sfx);
 
   void repeat() {
     if (instruction.isNotEmpty) _speech.speak(instruction);
@@ -191,11 +196,13 @@ class _QuizSceneState extends State<QuizScene> with SceneHelpers {
       final retried = _tried.isNotEmpty;
       final strategy = _hinted ? PraiseStrategy.tried : (retried ? PraiseStrategy.retried : _round.strategy);
       setState(() => _phase = QuizPhase.solved);
+      widget.controller.sfx(Sfx.correct);
       final text = _hinted
           ? _round.solvedExtra
           : '${praise(strategy, _round.praiseArgs)} ${_round.solvedExtra}';
       widget.controller.speak(text);
     } else {
+      widget.controller.sfx(Sfx.select);
       setState(() {
         _tried.add(value);
         _phase = QuizPhase.wrong;

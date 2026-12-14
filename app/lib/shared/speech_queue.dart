@@ -37,7 +37,12 @@ class SpeechQueue {
     this._engine, {
     this.timeoutFor = defaultUtteranceTimeout,
     this.settleDelay = Duration.zero,
+    this.onBusyChanged,
   });
+
+  /// Called with true when the queue starts speaking and false when it has
+  /// nothing left to say (used to lower the background music).
+  final void Function(bool busy)? onBusyChanged;
 
   final SpeechEngine _engine;
   final Duration Function(String text) timeoutFor;
@@ -78,6 +83,7 @@ class SpeechQueue {
   Future<void> _pump() async {
     if (_pumping) return;
     _pumping = true;
+    onBusyChanged?.call(true);
     try {
       while (_items.isNotEmpty) {
         final item = _items.removeFirst();
@@ -93,6 +99,7 @@ class SpeechQueue {
       }
     } finally {
       _pumping = false;
+      onBusyChanged?.call(false);
     }
   }
 

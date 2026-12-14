@@ -133,6 +133,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         )),
                       ),
                       SwitchListTile(
+                        key: const ValueKey('music-switch'),
+                        title: const Text('Musique', style: TextStyle(fontSize: 22)),
+                        secondary: const Icon(Icons.music_note_outlined, size: 32),
+                        value: s.musicEnabled,
+                        onChanged: (v) => store.update(store.value.copyWith(musicEnabled: v)),
+                      ),
+                      SwitchListTile(
+                        key: const ValueKey('sounds-switch'),
+                        title: const Text('Sons', style: TextStyle(fontSize: 22)),
+                        secondary: const Icon(Icons.volume_up_outlined, size: 32),
+                        value: s.soundsEnabled,
+                        onChanged: (v) => store.update(store.value.copyWith(soundsEnabled: v)),
+                      ),
+                      SwitchListTile(
                         key: const ValueKey('rewards-switch'),
                         title: const Text('Récompenses', style: TextStyle(fontSize: 22)),
                         secondary: const Icon(Icons.star_outline_rounded, size: 32),

@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../shared/audio_service.dart';
 import '../../shared/praise.dart';
 import '../../shared/ui/app_theme.dart';
 import '../../shared/ui/equation.dart';
@@ -74,9 +75,13 @@ class _BuildNumberSceneState extends State<BuildNumberScene> with SceneHelpers {
       _u = r.u;
     });
     if (r.rodsMerged) {
+      widget.controller.sfx(Sfx.merge);
       widget.controller.speak(Fr.buildRodsMerged);
     } else if (r.cubesMerged) {
+      widget.controller.sfx(Sfx.merge);
       widget.controller.speak(Fr.buildCubesMerged);
+    } else {
+      widget.controller.sfx(Sfx.tap);
     }
   }
 
@@ -84,10 +89,12 @@ class _BuildNumberSceneState extends State<BuildNumberScene> with SceneHelpers {
     if (_solved) return;
     if (_value == _target) {
       setState(() => _solved = true);
+      widget.controller.sfx(Sfx.correct);
       final strategy = _hinted ? PraiseStrategy.tried : (_misses > 0 ? PraiseStrategy.retried : PraiseStrategy.built);
       widget.controller.speak('${praise(strategy)} ${Fr.buildSolved(_target)}');
     } else {
       _misses++;
+      widget.controller.sfx(Sfx.select);
       widget.controller.say(
         '${praiseGen.calmIntro()} ${Fr.buildCompare(_target, _h, _t, _u)}',
         caption: Fr.buildCompareCaption,
