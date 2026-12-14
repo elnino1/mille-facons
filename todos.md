@@ -86,4 +86,7 @@ Aucune.
       de relire les représentations (`specs.md` §4–5).
 - [ ] Observer quelle représentation l'enfant comprend le mieux (doigts, objets, droite
       numérique…) pour choisir celle mise en avant par défaut.
+- [ ] Avant toute diffusion publique : demander à l'auteur de « Les (bonnes) notes de JR »
+      (bonnesnotes.jejoueenclasse.fr) l'autorisation d'utiliser les dessins de mains de
+      l'affiche 1-10, ou les remplacer (photos de mains, pictogrammes sous licence libre).
 - [ ] Vérifier que « Mille Façons » est libre (App Store, Google Play, nom de domaine).
