@@ -232,10 +232,12 @@ void main() {
       expect(tester.widget<MonsterView>(find.byKey(const ValueKey('goal-rond'))).silhouette, isFalse);
       expect(tester.widget<MonsterView>(find.byKey(const ValueKey('goal-montagne'))).silhouette, isTrue);
       expect(tester.widget<MonsterView>(find.byKey(const ValueKey('goal-dragon'))).silhouette, isTrue);
-      for (var i = 0; i < 3; i++) {
+      // The water monster is a real grey silhouette until found, not a "?".
+      expect(tester.widget<MonsterView>(find.byKey(const ValueKey('goal-aquatique'))).silhouette, isTrue);
+      for (var i = 0; i < 2; i++) {
         expect(find.byKey(ValueKey('goal-future-$i')), findsOneWidget);
       }
-      expect(find.text('?'), findsNWidgets(3));
+      expect(find.text('?'), findsNWidgets(2));
       await tester.tap(find.byKey(const ValueKey('goal')));
       await tester.pump();
       expect(env.speech.spoken.last, 'Tu as retrouvé 1 monstre sur 6.');
@@ -332,7 +334,7 @@ void main() {
         await tester.pump();
         await tester.pump(wait);
         final scale = tester.widget<ScaleTransition>(
-            find.ancestor(of: find.byKey(const ValueKey('goal-future-2')), matching: find.byType(ScaleTransition)).first);
+            find.ancestor(of: find.byKey(const ValueKey('goal-future-1')), matching: find.byType(ScaleTransition)).first);
         final v = scale.scale.value;
         await tester.pumpWidget(const SizedBox());
         return v;

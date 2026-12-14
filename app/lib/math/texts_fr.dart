@@ -95,9 +95,10 @@ class Fr {
   // Topic "Unités, dizaines, centaines": helpers.
   static String _plural(int n, String one, String many) => '${spokenNumber(n)} ${n > 1 ? many : one}';
   static String cubes(int n) => _plural(n, 'cube', 'cubes');
-  static String tensOf(int n) => _plural(n, 'dizaine', 'dizaines');
-  static String hundredsOf(int n) => _plural(n, 'centaine', 'centaines');
-  static String unitsOf(int n) => _plural(n, 'unité', 'unités');
+  static String _pluralF(int n, String one, String many) => n == 1 ? 'une $one' : '${spokenNumber(n)} $many';
+  static String tensOf(int n) => _pluralF(n, 'dizaine', 'dizaines');
+  static String hundredsOf(int n) => _pluralF(n, 'centaine', 'centaines');
+  static String unitsOf(int n) => _pluralF(n, 'unité', 'unités');
   static const placeWords = ['unités', 'dizaines', 'centaines'];
 
   /// "deux centaines, quatre dizaines et trois unités" (zeros are said).
@@ -165,7 +166,7 @@ class Fr {
     final start = line == 0
         ? '${cubes(a)} plus ${cubes(b)}, ça fait ${cubes(sum)}. Maintenant les barres : ${tensOf(a)} plus ${tensOf(b)}.'
         : 'Maintenant les plaques : ${hundredsOf(a)} plus ${hundredsOf(b)}.';
-    return '$start Choisis combien ça fait.';
+    return '${start[0].toUpperCase()}${start.substring(1)} Choisis combien ça fait.';
   }
 
   static String changeUnitCaption(int line) =>

@@ -56,9 +56,9 @@ void main() {
     }
   });
 
-  testWidgets('topics: 2 topics, 7 scenes, distinct rewards', (tester) async {
-    expect(topics.length, 2);
-    expect(topics.fold<int>(0, (n, t) => n + t.scenes.length), 7);
+  testWidgets('topics: 3 topics, 17 scenes, distinct rewards', (tester) async {
+    expect(topics.length, 3);
+    expect(topics.fold<int>(0, (n, t) => n + t.scenes.length), 17);
     final rewards = [for (final t in topics) for (final s in t.scenes) s.reward];
     expect(rewards.toSet().length, rewards.length);
   });

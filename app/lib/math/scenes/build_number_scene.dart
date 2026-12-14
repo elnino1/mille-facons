@@ -179,16 +179,16 @@ class _BuildNumberSceneState extends State<BuildNumberScene> with SceneHelpers {
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(
-              height: 150,
+              height: 190,
               child: Align(
                 alignment: Alignment.bottomCenter,
-                child: BaseTenBlocks(hundreds: _h, tens: _t, units: _u, cell: 6, key: const ValueKey('blocks')),
+                child: BaseTenBlocks(hundreds: _h, tens: _t, units: _u, cell: 5.5, key: const ValueKey('blocks')),
               ),
             ),
             const SizedBox(height: 10),
             PlaceValueTable(key: const ValueKey('mine'), hundreds: _h, tens: _t, units: _u, places: places, digitSize: 44),
             SizedBox(
-              height: 130,
+              height: 166,
               child: _showTarget
                   ? Padding(
                       padding: const EdgeInsets.only(top: 12),

@@ -78,12 +78,12 @@ class _ReadVisual extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            height: 150,
-            child: Align(alignment: Alignment.bottomCenter, child: BaseTenBlocks.number(n, key: const ValueKey('blocks'))),
+            height: 200,
+            child: Align(alignment: Alignment.bottomCenter, child: BaseTenBlocks.number(n, key: const ValueKey('blocks'), cell: 6)),
           ),
           const SizedBox(height: 14),
           SizedBox(
-            height: 168,
+            height: 240,
             child: reveal
                 ? Column(
                     mainAxisSize: MainAxisSize.min,

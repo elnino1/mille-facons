@@ -212,7 +212,7 @@ void main() {
     await pumpHome(tester, env);
     await tester.tap(find.byKey(const ValueKey('collection')));
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.lock_outline), findsNWidgets(5 + 1)); // 5 accessories + montagne
+    expect(find.byIcon(Icons.lock_outline), findsNWidgets(15 + 2)); // 15 accessories + montagne + aquatique
     await tester.tap(find.byKey(const ValueKey('accessory-bowtie')));
     await tester.pump();
     expect(env.rewards.monster.accessory, Accessory.bowtie);

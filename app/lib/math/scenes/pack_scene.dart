@@ -139,18 +139,18 @@ class _PackSceneState extends State<PackScene> with SceneHelpers {
 
   @override
   Widget build(BuildContext context) {
-    final cell = 22.0;
+    final cell = 28.0;
     final cubes = [for (var i = 0; i < _total; i++) if (!_merged.contains(i)) i];
     return SceneLayout(
       progress: ProgressDots(total: _plan.length, current: _index),
       visual: SizedBox(
-        width: 480,
+        width: 580,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(
               key: const ValueKey('rods'),
-              height: 118,
+              height: 140,
               child: Wrap(
                 alignment: WrapAlignment.center,
                 crossAxisAlignment: WrapCrossAlignment.end,
@@ -163,7 +163,7 @@ class _PackSceneState extends State<PackScene> with SceneHelpers {
                       duration: motionDuration(context, 450),
                       curve: Curves.elasticOut,
                       builder: (context, v, child) => Transform.scale(scale: v, alignment: Alignment.bottomCenter, child: child),
-                      child: const BlockView(BlockKind.ten, cell: 9, tapPadding: 0, semanticLabel: 'paquet de dix'),
+                      child: const BlockView(BlockKind.ten, cell: 11, tapPadding: 0, semanticLabel: 'paquet de dix'),
                     ),
                 ],
               ),

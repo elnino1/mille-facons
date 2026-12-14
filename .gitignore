@@ -6,3 +6,6 @@ build/
 .flutter-plugins-dependencies
 *.iml
 .idea/
+
+# Third-party reference material (no reuse licence)
+*.pdf
