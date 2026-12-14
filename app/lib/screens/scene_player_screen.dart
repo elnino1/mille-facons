@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../math/scenes/scene_base.dart';
 import '../math/topics.dart';
+import '../shared/audio_service.dart';
 import '../shared/monster.dart';
 import '../shared/monster_painter.dart';
 import '../shared/praise.dart';
@@ -12,9 +13,12 @@ import '../shared/rewards.dart';
 import '../shared/settings.dart';
 import '../shared/speech_service.dart';
 import '../shared/ui/app_theme.dart';
+import '../shared/ui/confetti.dart';
+import '../math/texts_fr.dart';
+import '../shared/monster_goal.dart';
 import '../shared/ui/widgets.dart';
 
-enum _Stage { playing, end, unlock }
+enum _Stage { playing, end, celebration, unlock }
 
 /// Fullscreen scene with a top bar (back, repeat) and the "je ne sais pas"
 /// button when the scene asks for it; then an end screen with praise + reward.
@@ -29,7 +33,7 @@ class ScenePlayerScreen extends StatefulWidget {
 
 class _ScenePlayerScreenState extends State<ScenePlayerScreen> {
   late final SpeechService _speech = context.read<SpeechService>();
-  late final SceneController _ctrl = SceneController(_speech)..onFinished = _onFinished;
+  late final SceneController _ctrl = SceneController(_speech, context.read<AudioService>())..onFinished = _onFinished;
   _Stage _stage = _Stage.playing;
   CompletionResult _result = const CompletionResult();
   bool _busy = false;
@@ -52,6 +56,7 @@ class _ScenePlayerScreenState extends State<ScenePlayerScreen> {
       sceneId: widget.scene.id,
       accessory: widget.scene.reward,
       topicFamily: widget.topic.unlocks,
+      topicSceneIds: [for (final s in widget.topic.scenes) s.id],
     );
     if (!mounted) return;
     setState(() {
@@ -64,14 +69,30 @@ class _ScenePlayerScreenState extends State<ScenePlayerScreen> {
         ? ' Tu as gagné : ${result.newAccessory!.label.toLowerCase()}.'
         : '';
     _speech.speak('$praise$gift');
+    _ctrl.sfx(enabled && result.newAccessory != null ? Sfx.reward : Sfx.correct);
     _busy = false;
   }
 
   void _afterEnd() {
+    if (_result.topicCompleted) {
+      final name = context.read<SettingsStore>().value.name;
+      final enabled = context.read<SettingsStore>().value.rewardsEnabled;
+      setState(() => _stage = _Stage.celebration);
+      final found = context.read<RewardsStore>().progress.unlockedFamilies.length;
+      final spoken = Fr.topicDoneSpoken(name, widget.topic.land);
+      _speech.speak(enabled ? '$spoken ${goalSpoken(found)}' : spoken);
+      _ctrl.sfx(Sfx.reward);
+      return;
+    }
+    _afterCelebration();
+  }
+
+  void _afterCelebration() {
     final enabled = context.read<SettingsStore>().value.rewardsEnabled;
     if (enabled && _result.newFamily != null) {
       setState(() => _stage = _Stage.unlock);
       _speech.speak('Un nouveau monstre t\'attend : ${_result.newFamily!.spoken}.');
+      _ctrl.sfx(Sfx.reward);
     } else {
       Navigator.of(context).pop();
     }
@@ -168,6 +189,8 @@ class _ScenePlayerScreenState extends State<ScenePlayerScreen> {
         );
       case _Stage.end:
         return _EndView(result: _result, onContinue: _afterEnd);
+      case _Stage.celebration:
+        return _CelebrationView(topic: widget.topic, onContinue: _afterCelebration);
       case _Stage.unlock:
         return _UnlockView(family: _result.newFamily!, onDone: () => Navigator.of(context).pop());
     }
@@ -206,6 +229,113 @@ class _EndView extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Short party when the last scene of a topic is done: the topic's monster
+/// dances, pastel confetti falls. Tap anywhere (or the button) to continue.
+class _CelebrationView extends StatefulWidget {
+  const _CelebrationView({required this.topic, required this.onContinue});
+  final Topic topic;
+  final VoidCallback onContinue;
+
+  @override
+  State<_CelebrationView> createState() => _CelebrationViewState();
+}
+
+class _CelebrationViewState extends State<_CelebrationView> with SingleTickerProviderStateMixin {
+  late final AnimationController _dance = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduced = context.read<SettingsStore>().value.reducedMotion;
+    if (!_started && !reduced) {
+      _started = true;
+      _dance.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _dance.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rewards = context.watch<RewardsStore>();
+    final settings = context.watch<SettingsStore>().value;
+    final reduced = settings.reducedMotion;
+    final found = rewards.progress.unlockedFamilies.length;
+    final monster = rewards.monster.copyWith(family: widget.topic.unlocks, clearAccessory: true);
+    return GestureDetector(
+      key: const ValueKey('celebration'),
+      behavior: HitTestBehavior.opaque,
+      onTap: widget.onContinue,
+      child: Stack(
+        children: [
+          Positioned.fill(child: Confetti(animate: !reduced)),
+          LayoutBuilder(builder: (context, box) {
+            final size = (box.maxHeight * 0.4).clamp(120.0, 260.0);
+            return Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AnimatedBuilder(
+                      animation: _dance,
+                      builder: (context, child) {
+                        final t = reduced ? 0.0 : _dance.value;
+                        return Transform.translate(
+                          offset: Offset(0, -sin(t * pi).abs() * 34),
+                          child: Transform.rotate(angle: sin(t * 2 * pi) * 0.1, child: child),
+                        );
+                      },
+                      child: MonsterView(config: monster, size: size),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      Fr.topicDoneTitle(settings.name),
+                      key: const ValueKey('celebration-title'),
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      Fr.topicDoneLand(widget.topic.land),
+                      key: const ValueKey('celebration-land'),
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    if (settings.rewardsEnabled) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        goalLabel(found),
+                        key: const ValueKey('celebration-count'),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: AppColors.inkSoft),
+                      ),
+                    ],
+                    const SizedBox(height: 20),
+                    BigButton(
+                      key: const ValueKey('celebration-continue'),
+                      onPressed: widget.onContinue,
+                      icon: Icons.check,
+                      color: AppColors.unit,
+                      semanticLabel: 'Continuer',
+                      minSize: 88,
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
+        ],
       ),
     );
   }

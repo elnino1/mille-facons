@@ -7,8 +7,11 @@ import 'monster.dart';
 
 /// What a scene completion brought. Everything is only ever gained.
 class CompletionResult {
-  const CompletionResult({this.firstTime = false, this.newAccessory, this.newFamily});
+  const CompletionResult({this.firstTime = false, this.newAccessory, this.newFamily, this.topicCompleted = false});
   final bool firstTime;
+
+  /// This scene was the last unfinished one of its topic.
+  final bool topicCompleted;
   final Accessory? newAccessory;
   final MonsterFamily? newFamily;
 }
@@ -42,6 +45,7 @@ class Progress {
     required String sceneId,
     required Accessory accessory,
     MonsterFamily? topicFamily,
+    List<String> topicSceneIds = const [],
   }) {
     final key = sceneKey(topicId, sceneId);
     if (completedScenes.contains(key)) {
@@ -57,9 +61,18 @@ class Progress {
       accessories: {...accessories, ?newAccessory},
       completedScenes: {...completedScenes, key},
     );
+    // The scene was not done before, so if every scene of the topic is done
+    // now, this one completed the topic (only reported once).
+    final topicCompleted =
+        topicSceneIds.isNotEmpty && topicSceneIds.every((id) => next.isDone(topicId, id));
     return (
       next,
-      CompletionResult(firstTime: true, newAccessory: newAccessory, newFamily: newFamily),
+      CompletionResult(
+        firstTime: true,
+        newAccessory: newAccessory,
+        newFamily: newFamily,
+        topicCompleted: topicCompleted,
+      ),
     );
   }
 
@@ -142,12 +155,14 @@ class RewardsStore extends ChangeNotifier {
     required String sceneId,
     required Accessory accessory,
     MonsterFamily? topicFamily,
+    List<String> topicSceneIds = const [],
   }) async {
     final (next, result) = _progress.complete(
       topicId: topicId,
       sceneId: sceneId,
       accessory: accessory,
       topicFamily: topicFamily,
+      topicSceneIds: topicSceneIds,
     );
     _progress = next;
     if (result.newAccessory != null && _progress.monster.accessory == null) {

@@ -7,6 +7,7 @@ import 'package:mille_facons/math/scenes/memory_scene.dart';
 import 'package:mille_facons/shared/audio_service.dart';
 import 'package:mille_facons/shared/settings.dart';
 import 'package:mille_facons/shared/speech_queue.dart';
+import 'package:mille_facons/shared/ui/widgets.dart';
 
 import 'helpers.dart';
 
@@ -127,7 +128,8 @@ void main() {
       final h = SceneHarness(await TestEnv.create());
       await h.pump(tester, (c) => DoublesScene(controller: c, random: seeded()));
       final n = DoublesScene.plan(seeded()).first;
-      await tester.tap(choice(n * 2 == 2 ? 3 : 2));
+      final wrong = tester.widgetList<ChoiceButton>(anyChoice).firstWhere((w) => w.value != 2 * n).value;
+      await tester.tap(choice(wrong));
       await tester.pump();
       expect(h.env.audio.played, [Sfx.select]);
       await tester.tap(choice(2 * n));

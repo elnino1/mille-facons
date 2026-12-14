@@ -47,12 +47,16 @@ class Topic {
     required this.title,
     required this.icon,
     required this.unlocks,
+    required this.land,
     required this.scenes,
   });
 
   final String id;
   final String title;
   final IconData icon;
+
+  /// Name of the topic's land with its article, for "le pays des quantités".
+  final String land;
 
   /// Monster family unlocked when the first scene of the topic is finished.
   final MonsterFamily unlocks;
@@ -65,6 +69,7 @@ final List<Topic> topics = [
     title: 'Voir les quantités',
     icon: Icons.casino_outlined,
     unlocks: MonsterFamily.montagne,
+    land: 'des quantités',
     scenes: [
       SceneDef(
         id: 'linked',
@@ -101,6 +106,7 @@ final List<Topic> topics = [
     title: 'Compléments à 10',
     icon: Icons.grid_view_outlined,
     unlocks: MonsterFamily.dragon,
+    land: 'des compléments à 10',
     scenes: [
       SceneDef(
         id: 'frame',
@@ -158,6 +164,7 @@ final List<Topic> topics = [
     title: 'Unités, dizaines, centaines',
     icon: Icons.layers_outlined,
     unlocks: MonsterFamily.aquatique,
+    land: 'des unités, des dizaines et des centaines',
     scenes: [
       SceneDef(
         id: 'pack',
