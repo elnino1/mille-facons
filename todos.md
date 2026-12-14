@@ -49,24 +49,34 @@ Aucune.
 
 #### Général
 
-- voix trop lente par défaut, la valeur au dessus est meilleure
-- la voix de femme est a même que la voix d'homme, en tous cas dans les options
-- les mains ne sont pas très réussies
-- l'introduction devrait être un peu plus ludique et annoncer une sorte d'objectif à atteindre, retrouver tous les monstres par exemple
-- la présentation "tout empilée" pourrait être améliorée en affichant des choses à gauche et à droite (au moins sur les écrans plus grands)
-- les questions, "comme 5+?  font", je ne trouve pas la police très jolie et trop serrée, le ? devrait être en couleur
-- la consigne n'est pas forcément très claire parfois
+- ajouter une petite musique
+- ajouter des sons lors des manipulations
+- possibilité de couper les musiques, les sons, les 2
+- trouver une petite animation quand on fini un thème
 
-#### Quantités
+#### Choisi comboen de doigts en tout
 
-##### je vois
+- les mains sont inversées par rapport à la main gauche et à la main droite qu'un enfant voit quand il compte
 
-#### Compléments à 10
+#### Choisi ce qui manque pour faire 10
 
-##### Remplis le cadre
+- je pense qu'on pourrait afficher les cases d'unités pour aider à visualiser
 
-##### Compter à partir de
+#### Choisi le nombre montré par les blocs
 
+- la distinction centaines, dizaines, unités n'est pas forcéments claire pour l'enfant, peut-être qu'il faudrait présenter ces blocs dans des colonnes avec un titre
+- le nombre de dizaines n'est pas facile à compter du fait de la largeur trop réduite
+- sous chaque colonne une case pourrai permettre d'afficher la valeur comptée
+- en cliquant sur le bloc, il pourrait changer de teinte pour indiquer qu'il est compté et incrémenter la valeur de la colonne
+- évidemment cela rend la question de l'exercice trop facile à répondre, peut-être qu'il faudrait changer quelque chose
+- la voix pourrait dire, une fois tous les blocs comptés, 2 centaines + 3 dizaines + 7 unités font 237
+
+#### Casse la barre
+
+- de la même manière il faudrait afficher centaine/dizaine/centaine
+- quand on clique sur un élément pour le compter, changer de teinte et incrémenter un compteur
+- quand on regroupe les 10 unités en une dizaine, il faudrait garder le visuel des 10 unités de base et montrer, par une animation, qu'elles se regroupent en une dizaine
+- pour une centaine c'est dix dizaines j'aimerais qu'on puisse continuer à casser les dizaines
 
 ## Tâches pour moi
 - [X] Répondre aux questions des tours 1 et 2.
