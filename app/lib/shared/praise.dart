@@ -10,6 +10,15 @@ enum PraiseStrategy {
   tried,
   retried,
   sceneDone,
+  grouped,
+  sameCalc,
+  readNumber,
+  built,
+  hid,
+  jumped,
+  memory,
+  hundred,
+  broke,
 }
 
 /// Generates varied, spoken praise. Templates use `<name>` for the child's first
@@ -63,6 +72,51 @@ class PraiseGenerator {
       'Bravo <name>, tu as réessayé et tu as trouvé !',
       "Super <name>, tu n'as pas lâché !",
       'Bien joué <name>, essayer, ça fait avancer !',
+    ],
+    PraiseStrategy.grouped: [
+      'Bravo <name>, tu as fait des paquets de dix !',
+      'Super <name>, dix cubes, un paquet !',
+      'Bien joué <name>, tu as bien groupé les cubes !',
+    ],
+    PraiseStrategy.sameCalc: [
+      "Bravo <name>, tu as vu que c'est le même calcul !",
+      "Super <name>, c'est le même calcul avec d'autres blocs !",
+      'Bien vu <name> : on compte pareil, seule la taille change !',
+    ],
+    PraiseStrategy.readNumber: [
+      'Bravo <name>, tu as bien lu les blocs !',
+      'Super <name>, tu as regardé chaque colonne !',
+      'Bien joué <name>, tu lis les nombres avec les blocs !',
+    ],
+    PraiseStrategy.built: [
+      'Bravo <name>, tu as construit le bon nombre !',
+      'Super <name>, tu as bien rangé chaque colonne !',
+      'Bien joué <name>, ton nombre est construit !',
+    ],
+    PraiseStrategy.hid: [
+      'Bravo <name>, tu as trouvé les jetons cachés !',
+      'Super <name>, {a} et {b} font dix !',
+      'Bien joué <name>, tu as deviné ce qui est caché !',
+    ],
+    PraiseStrategy.jumped: [
+      'Bravo <name>, tu as vu la taille du saut !',
+      'Super <name>, un saut de {b} pour aller à dix !',
+      'Bien joué <name>, {a} et {b} font dix !',
+    ],
+    PraiseStrategy.memory: [
+      'Bravo <name>, tu as trouvé deux amis de dix !',
+      'Super <name>, ces deux cartes font dix !',
+      'Bien vu <name>, quelle bonne mémoire !',
+    ],
+    PraiseStrategy.hundred: [
+      'Bravo <name>, avec les dizaines, on compte pareil !',
+      'Super <name>, dix dizaines, ça fait cent !',
+      'Bien joué <name>, tu as trouvé les amis de cent !',
+    ],
+    PraiseStrategy.broke: [
+      'Bravo <name>, une barre, ce sont dix cubes !',
+      'Super <name>, tu sais ce qu\'il y a dans une barre !',
+      'Bien joué <name>, tu as retenu : dix cubes !',
     ],
     PraiseStrategy.sceneDone: [
       'Bravo <name>, tu as terminé !',

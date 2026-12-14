@@ -375,13 +375,28 @@ class PlaceValueTable extends StatelessWidget {
           Opacity(
             key: ValueKey('table-digit-$place'),
             opacity: leadingZero ? 0.25 : 1,
-            child: DigitWord(
-              value: digit,
-              placeOffset: place,
-              digitSize: digitSize,
-              showWord: false,
-              showShapeMarks: true,
-            ),
+            // A column can hold more than 9 while the child is still grouping
+            // (12 loose cubes in the units column): then it is a plain count.
+            child: digit > 9
+                ? SizedBox(
+                    height: digitSize * 1.05 + 36,
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: Text('$digit',
+                          style: TextStyle(
+                              fontSize: digitSize,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.placeValue(place),
+                              height: 1.05)),
+                    ),
+                  )
+                : DigitWord(
+                    value: digit,
+                    placeOffset: place,
+                    digitSize: digitSize,
+                    showWord: false,
+                    showShapeMarks: true,
+                  ),
           ),
         ],
       ),

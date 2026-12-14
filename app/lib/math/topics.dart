@@ -1,6 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../shared/monster.dart';
+import 'scenes/break_scene.dart';
+import 'scenes/build_number_scene.dart';
+import 'scenes/change_unit_scene.dart';
+import 'scenes/hide_scene.dart';
+import 'scenes/hundred_scene.dart';
+import 'scenes/jump_scene.dart';
+import 'scenes/memory_scene.dart';
+import 'scenes/pack_scene.dart';
+import 'scenes/read_number_scene.dart';
+import 'scenes/zoom_scene.dart';
 import 'scenes/count_on_scene.dart';
 import 'scenes/doubles_scene.dart';
 import 'scenes/fill_frame_scene.dart';
@@ -112,6 +122,84 @@ final List<Topic> topics = [
         icon: Icons.diversity_3_outlined,
         reward: Accessory.horns,
         builder: (c, ctrl) => FriendsOfTenScene(controller: ctrl),
+      ),
+      SceneDef(
+        id: 'hide',
+        title: 'Cache-cache',
+        icon: Icons.visibility_off_outlined,
+        reward: Accessory.topHat,
+        builder: (c, ctrl) => HideScene(controller: ctrl),
+      ),
+      SceneDef(
+        id: 'jump',
+        title: 'Le saut jusqu\'à 10',
+        icon: Icons.moving_outlined,
+        reward: Accessory.flower,
+        builder: (c, ctrl) => JumpScene(controller: ctrl),
+      ),
+      SceneDef(
+        id: 'memory',
+        title: 'Memory des amis de 10',
+        icon: Icons.style_outlined,
+        reward: Accessory.sunglasses,
+        builder: (c, ctrl) => MemoryScene(controller: ctrl),
+      ),
+      SceneDef(
+        id: 'hundred',
+        title: 'Les amis de 100',
+        icon: Icons.filter_9_plus_outlined,
+        reward: Accessory.ribbon,
+        builder: (c, ctrl) => HundredScene(controller: ctrl),
+      ),
+    ],
+  ),
+  Topic(
+    id: 'basedix',
+    title: 'Unités, dizaines, centaines',
+    icon: Icons.layers_outlined,
+    unlocks: MonsterFamily.aquatique,
+    scenes: [
+      SceneDef(
+        id: 'pack',
+        title: 'Paquets de 10',
+        icon: Icons.inventory_2_outlined,
+        reward: Accessory.buoy,
+        builder: (c, ctrl) => PackScene(controller: ctrl),
+      ),
+      SceneDef(
+        id: 'break',
+        title: 'Casse la barre',
+        icon: Icons.call_split_outlined,
+        reward: Accessory.snorkel,
+        builder: (c, ctrl) => BreakScene(controller: ctrl),
+      ),
+      SceneDef(
+        id: 'zoom',
+        title: 'De plus en plus grand',
+        icon: Icons.zoom_out_map_outlined,
+        reward: Accessory.starfish,
+        builder: (c, ctrl) => ZoomScene(controller: ctrl),
+      ),
+      SceneDef(
+        id: 'unit',
+        title: 'Change d\'unité',
+        icon: Icons.swap_horiz_outlined,
+        reward: Accessory.sailorHat,
+        builder: (c, ctrl) => ChangeUnitScene(controller: ctrl),
+      ),
+      SceneDef(
+        id: 'read',
+        title: 'Lis le nombre',
+        icon: Icons.menu_book_outlined,
+        reward: Accessory.pearls,
+        builder: (c, ctrl) => ReadNumberScene(controller: ctrl),
+      ),
+      SceneDef(
+        id: 'build',
+        title: 'Construis le nombre',
+        icon: Icons.construction_outlined,
+        reward: Accessory.medal,
+        builder: (c, ctrl) => BuildNumberScene(controller: ctrl),
       ),
     ],
   ),

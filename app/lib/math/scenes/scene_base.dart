@@ -98,7 +98,9 @@ class QuizRound {
     required this.strategy,
     this.praiseArgs = const {},
     this.solvedExtra = '',
-  }) : choices = generateChoices(answer, min: min, max: max);
+    this.hintCounting = const [],
+    List<int>? fixedChoices,
+  }) : choices = fixedChoices ?? generateChoices(answer, min: min, max: max);
 
   final int answer;
   final int min;
@@ -126,6 +128,9 @@ class QuizRound {
 
   /// Spoken after the praise on a correct answer.
   final String solvedExtra;
+
+  /// Spoken one by one, queued after the hint (counting aloud).
+  final List<String> hintCounting;
   final List<int> choices;
 }
 
@@ -175,6 +180,9 @@ class _QuizSceneState extends State<QuizScene> with SceneHelpers {
       _phase = QuizPhase.hint;
     });
     widget.controller.speak('${praise(PraiseStrategy.tried)} ${_round.hintSpeech}');
+    for (final n in _round.hintCounting) {
+      widget.controller.speak(n, interrupt: false);
+    }
   }
 
   void _onChoice(int value) {
