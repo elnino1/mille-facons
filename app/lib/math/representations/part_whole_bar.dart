@@ -13,6 +13,7 @@ class PartWholeBar extends StatelessWidget {
     this.revealB = false,
     this.width = 420,
     this.height = 64,
+    this.showCells = false,
   });
 
   final int whole;
@@ -21,6 +22,10 @@ class PartWholeBar extends StatelessWidget {
   final bool revealB;
   final double width;
   final double height;
+
+  /// Also draw the [whole] unit cells under the parts: the known part filled,
+  /// the other one outlined until [revealB] (like a ten-frame in one row).
+  final bool showCells;
 
   static const colorA = Color(0xFF8BC3A3);
   static const colorB = AppColors.warm;
@@ -50,7 +55,36 @@ class PartWholeBar extends StatelessWidget {
                   ),
               ],
             ),
+            if (showCells) ...[
+              const SizedBox(height: 12),
+              Row(
+                key: const ValueKey('unit-cells'),
+                children: [
+                  for (var i = 0; i < whole; i++) ...[
+                    if (i > 0) const SizedBox(width: 4),
+                    Expanded(child: _cell(i, showB)),
+                  ],
+                ],
+              ),
+            ],
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _cell(int i, bool showB) {
+    final inA = i < partA;
+    final filled = inA || showB;
+    final color = inA ? colorA : colorB;
+    return AspectRatio(
+      aspectRatio: 1,
+      child: Container(
+        key: ValueKey('cell-$i-${filled ? 'full' : 'empty'}'),
+        decoration: BoxDecoration(
+          color: filled ? color : color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: color, width: filled ? 0 : 2.5),
         ),
       ),
     );

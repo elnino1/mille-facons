@@ -9,7 +9,6 @@ import '../../shared/ui/widgets.dart';
 import '../number_words.dart';
 import '../texts_fr.dart';
 import '../representations/part_whole_bar.dart';
-import '../representations/ten_frame.dart';
 import 'scene_base.dart';
 import 'scene_layout.dart';
 
@@ -61,24 +60,9 @@ class _BarVisual extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final reveal = phase == QuizPhase.hint || phase == QuizPhase.solved;
-    final showFrame = phase != QuizPhase.asking;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        PartWholeBar(whole: 10, partA: k, revealB: reveal, width: 480),
-        const SizedBox(height: 24),
-        SizedBox(
-          height: 150,
-          child: showFrame
-              ? TenFrame(
-                  filled: {for (var i = 0; i < k; i++) i},
-                  accent: {for (var i = k; i < 10; i++) i},
-                  width: 300,
-                )
-              : null,
-        ),
-      ],
-    );
+    // The 10 unit cells sit under the bar from the start: the missing part is
+    // outlined until the answer (or the hint) fills it.
+    return PartWholeBar(whole: 10, partA: k, revealB: reveal, width: 480, showCells: true);
   }
 }
 

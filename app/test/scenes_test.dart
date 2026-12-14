@@ -351,6 +351,37 @@ void main() {
     });
   });
 
+  group('friends of 10 unit cells', () {
+    testWidgets('10 cells: known part filled, missing part outlined until the answer', (tester) async {
+      final h = SceneHarness(await TestEnv.create());
+      await h.pump(tester, (c) => FriendsOfTenScene(controller: c, random: seeded()));
+      final k = FriendsOfTenScene.plan(seeded()).first;
+      expect(find.byKey(const ValueKey('unit-cells')), findsOneWidget);
+      expect(find.byKey(ValueKey('cell-0-full')), findsOneWidget);
+      var full = 0;
+      var empty = 0;
+      for (var i = 0; i < 10; i++) {
+        if (find.byKey(ValueKey('cell-$i-full')).evaluate().isNotEmpty) full++;
+        if (find.byKey(ValueKey('cell-$i-empty')).evaluate().isNotEmpty) empty++;
+      }
+      expect((full, empty), (k, 10 - k));
+      await tester.tap(choice(10 - k));
+      await tester.pump();
+      for (var i = 0; i < 10; i++) {
+        expect(find.byKey(ValueKey('cell-$i-full')), findsOneWidget);
+      }
+    });
+
+    testWidgets('"je ne sais pas" fills the missing cells', (tester) async {
+      final h = SceneHarness(await TestEnv.create());
+      await h.pump(tester, (c) => FriendsOfTenScene(controller: c, random: seeded()));
+      await tester.pump();
+      h.controller.onDontKnow!();
+      await tester.pump();
+      expect(find.byKey(const ValueKey('cell-9-full')), findsOneWidget);
+    });
+  });
+
   test('choices helper stays usable from scenes', () {
     expect(generateChoices(5, min: 1, max: 9, random: Random(1)), contains(5));
   });
