@@ -57,7 +57,7 @@ class _DoubleVisual extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        HandsView(leftUp: n, rightUp: n, width: 400),
+        HandsView(leftUp: n, rightUp: n, width: 440),
         const SizedBox(height: 20),
         TenFrame(
           filled: {for (var i = 0; i < n; i++) i},

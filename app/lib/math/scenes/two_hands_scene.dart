@@ -61,6 +61,6 @@ class _HandsVisual extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final show = phase != QuizPhase.asking;
-    return HandsView.value(k, width: 460, ghostMissing: show);
+    return HandsView.value(k, width: 540, ghostMissing: show);
   }
 }
